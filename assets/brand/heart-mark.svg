@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256" role="img" aria-label="Heart Language Mark">
+  <defs>
+    <linearGradient id="heartGrad" x1="20%" y1="15%" x2="85%" y2="90%">
+      <stop offset="0%" stop-color="#FF7A59"/>
+      <stop offset="52%" stop-color="#E2462B"/>
+      <stop offset="100%" stop-color="#B82C18"/>
+    </linearGradient>
+    <radialGradient id="kilnGlow" cx="50%" cy="46%" r="54%">
+      <stop offset="0%" stop-color="#E2462B" stop-opacity="0.22"/>
+      <stop offset="100%" stop-color="#101114" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="256" height="256" rx="56" fill="#101114"/>
+  <rect width="256" height="256" rx="56" fill="url(#kilnGlow)"/>
+  <path d="M128 206 C128 206 46 154 46 98 C46 68 69 48 96 48 C112 48 123 56 128 67 C133 56 144 48 160 48 C187 48 210 68 210 98 C210 154 128 206 128 206 Z" fill="url(#heartGrad)"/>
+  <path d="M62 118 L94 118 L106 94 L120 144 L136 86 L150 126 L162 118 L194 118" fill="none" stroke="#FAF7F2" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

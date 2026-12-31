@@ -1,0 +1,24 @@
+[package]
+name = "heart-core"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+homepage.workspace = true
+publish.workspace = true
+description = "Zero-third-party-dependency #![no_std] + alloc core for Heart by Hottub: deterministic PPQN=960 musical beat/scale/Euclidean/stem-mixer engine, build/proof sonification, Lean 4 @certified proof bridge, and Wasm Trust Envelope policy."
+
+[lib]
+name = "heart_core"
+path = "src/lib.rs"
+crate-type = ["rlib"]
+
+[dependencies]
+heart-verified = { path = "../heart-verified" }
+hottub-blood-core = { path = "../../../hottub/engines/hottub-blood-core" }
+hottub-seal-core = { path = "../../../hottub/engines/hottub-seal-core", default-features = false, features = ["alloc"] }
+hottub-web-primitives = { path = "../../../hottub/engines/hottub-web-primitives", default-features = false }
+
+[lints]
+workspace = true

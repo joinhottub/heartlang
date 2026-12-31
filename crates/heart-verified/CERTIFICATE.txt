@@ -1,0 +1,91 @@
+LeanRust certificate
+fragment: leanrust-core-3
+status: CERTIFIED
+lean: leanprover/lean4:v4.35.0
+fingerprint: blake3:18e2c1cc0124dbaa987df4ecbc874ab132790cea67a7d7d737b0a407631b1e06
+kernel_blake3: a43e174c84a900ff2bd78eb830b695b2ea902c17c77178598b92db2a0042a900
+proof_blake3: 13fd4a534c525315679c3d8a896e7253cb33ef648d48f16b44d3353778e1505f
+overflow_freedom: PROVED (SafeUnhackable / cmdSafe for all fixed-width integer ops)
+axioms: AUDITED (standard Lean foundational axioms only; 0 sorry, 0 compiler axioms)
+
+admit_heart_wasm_profile (crates/heart-verified/src/certified.rs:42)
+  theorem: Generated.admit_heart_wasm_profile_unhackable (SafeUnhackable; axioms: propext, Classical.choice, Quot.sound)
+  ensures: 6
+  theorem: Generated.admit_heart_wasm_profile_typed (axioms: propext, Quot.sound)
+  theorem: Generated.admit_heart_wasm_profile_noninterfering (axioms: propext, Classical.choice, Quot.sound)
+  noninterference: claimed for confidentiality and integrity
+
+admit_heart_public_scheme (crates/heart-verified/src/certified.rs:66)
+  theorem: Generated.admit_heart_public_scheme_unhackable (SafeUnhackable; axioms: propext, Quot.sound)
+  ensures: 2
+  theorem: Generated.admit_heart_public_scheme_typed (axioms: propext, Quot.sound)
+  theorem: Generated.admit_heart_public_scheme_noninterfering (axioms: propext, Classical.choice, Quot.sound)
+  noninterference: claimed for confidentiality and integrity
+
+admit_heart_bpm (crates/heart-verified/src/certified.rs:88)
+  theorem: Generated.admit_heart_bpm_unhackable (SafeUnhackable; axioms: propext, Quot.sound)
+  ensures: 2
+  theorem: Generated.admit_heart_bpm_typed (axioms: propext, Quot.sound)
+  theorem: Generated.admit_heart_bpm_noninterfering (axioms: propext, Classical.choice, Quot.sound)
+  noninterference: claimed for confidentiality and integrity
+
+admit_heart_time_signature (crates/heart-verified/src/certified.rs:101)
+  theorem: Generated.admit_heart_time_signature_unhackable (SafeUnhackable; axioms: propext, Classical.choice, Quot.sound)
+  ensures: 3
+  theorem: Generated.admit_heart_time_signature_typed (axioms: propext, Quot.sound)
+  theorem: Generated.admit_heart_time_signature_noninterfering (axioms: propext, Classical.choice, Quot.sound)
+  noninterference: claimed for confidentiality and integrity
+
+admit_heart_tick_advance (crates/heart-verified/src/certified.rs:121)
+  theorem: Generated.admit_heart_tick_advance_unhackable (SafeUnhackable; axioms: propext, Classical.choice, Quot.sound)
+  ensures: 3
+  theorem: Generated.admit_heart_tick_advance_typed (axioms: propext, Quot.sound)
+  theorem: Generated.admit_heart_tick_advance_noninterfering (axioms: propext, Classical.choice, Quot.sound)
+  noninterference: claimed for confidentiality and integrity
+
+admit_heart_midi_event (crates/heart-verified/src/certified.rs:154)
+  theorem: Generated.admit_heart_midi_event_unhackable (SafeUnhackable; axioms: propext, Quot.sound)
+  ensures: 2
+  theorem: Generated.admit_heart_midi_event_typed (axioms: propext, Quot.sound)
+  theorem: Generated.admit_heart_midi_event_noninterfering (axioms: propext, Classical.choice, Quot.sound)
+  noninterference: claimed for confidentiality and integrity
+
+admit_heart_stem_mix (crates/heart-verified/src/certified.rs:172)
+  theorem: Generated.admit_heart_stem_mix_unhackable (SafeUnhackable; axioms: propext, Classical.choice, Quot.sound)
+  ensures: 2
+  theorem: Generated.admit_heart_stem_mix_typed (axioms: propext, Quot.sound)
+  theorem: Generated.admit_heart_stem_mix_noninterfering (axioms: propext, Classical.choice, Quot.sound)
+  noninterference: claimed for confidentiality and integrity
+
+admit_heart_pcm_budget (crates/heart-verified/src/certified.rs:198)
+  theorem: Generated.admit_heart_pcm_budget_unhackable (SafeUnhackable; axioms: propext, Classical.choice, Quot.sound)
+  ensures: 4
+  theorem: Generated.admit_heart_pcm_budget_typed (axioms: propext, Quot.sound)
+  theorem: Generated.admit_heart_pcm_budget_noninterfering (axioms: propext, Classical.choice, Quot.sound)
+  noninterference: claimed for confidentiality and integrity
+
+heart_toggle_stem_solo (crates/heart-verified/src/certified.rs:220)
+  theorem: Generated.heart_toggle_stem_solo_unhackable (SafeUnhackable; axioms: propext, Classical.choice, Quot.sound)
+  ensures: 2
+  theorem: Generated.heart_toggle_stem_solo_typed (axioms: propext, Quot.sound)
+  theorem: Generated.heart_toggle_stem_solo_noninterfering (axioms: propext, Classical.choice, Quot.sound)
+  noninterference: claimed for confidentiality and integrity
+
+heart_active_stem_mask (crates/heart-verified/src/certified.rs:243)
+  theorem: Generated.heart_active_stem_mask_unhackable (SafeUnhackable; axioms: propext, Classical.choice, Quot.sound)
+  ensures: 2
+  theorem: Generated.heart_active_stem_mask_typed (axioms: propext, Quot.sound)
+  theorem: Generated.heart_active_stem_mask_noninterfering (axioms: propext, Classical.choice, Quot.sound)
+  noninterference: claimed for confidentiality and integrity
+
+Trusted computing base:
+- the Lean 4 kernel (leanprover/lean4:v4.35.0)
+- LeanRust kernel modules (Label, Lang, Semantics, Typing, Soundness, Hoare; blake3:a43e174c84a900ff2bd78eb830b695b2ea902c17c77178598b92db2a0042a900)
+- this extractor's model of leanrust-core-3 (target/leanrust/Prove.lean is that model)
+- the requires and ensures clauses, which define what unhackable means for each function
+- trusted inputs, assumed chosen by the program rather than by the attacker
+
+Not covered:
+- code outside leanrust-core-3
+- the Rust compiler, the operating system, and the hardware (hardware/codegen timing outside source-level #[constant_time] trace model)
+- a spec that allows the behavior you meant to forbid

@@ -1,0 +1,132 @@
+// SPDX-License-Identifier: Apache-2.0 OR MIT
+// Copyright 2026 Hottub, Inc.
+// Heart by Hottub standard symbolic music, heartbeat pulse & ear-safe mixer package (`caps: []`).
+
+namespace heart.music
+
+/// Canonical rational ticks per quarter note (matches `heart-verified::HEART_PPQN`).
+pub const PPQN: u64 = 960u64
+
+/// Ear-safe digital unity ceiling in basis points (0 dBFS, zero clipping).
+pub const MAX_GAIN_BPS: u32 = 10000u32
+
+/// Capability-typed deterministic musical clock (mocked cleanly in offline VM tests).
+pub service BeatClock {
+    fn current_tick() -> u64
+    fn bpm() -> u32
+}
+
+/// Deterministic fixed clock layer for offline VM testing (`caps: []`).
+pub layer BeatClock.Fixed: BeatClock {
+    fn current_tick() -> u64 { 0u64 }
+    fn bpm() -> u32 { 96u32 }
+}
+
+/// Capability-typed symbolic note emitter (routes to Hottub Studio / Groove / `pkg/audio`).
+pub service NoteEmit {
+    fn emit_note(stem: u32, midi_note: u8, velocity: u8, gain_bps: u32) -> bool
+}
+
+/// Silent recording layer for offline deterministic simulation testing.
+pub layer NoteEmit.Mock: NoteEmit {
+    fn emit_note(stem: u32, midi_note: u8, velocity: u8, gain_bps: u32) -> bool {
+        stem < 8u32 && midi_note <= 127u8 && velocity <= 127u8 && gain_bps <= MAX_GAIN_BPS
+    }
+}
+
+/// @certified
+/// @ensures("bpm < 20 || bpm > 300 -> result == false")
+/// @ensures("bpm >= 20 && bpm <= 300 -> result == true")
+pub fn admit_bpm(bpm: u32) -> bool {
+    bpm >= 20u32 && bpm <= 300u32
+}
+
+/// @certified
+/// @ensures("note > 127 || velocity > 127 || gain_bps > 10000 -> result == false")
+/// @ensures("note <= 127 && velocity <= 127 && gain_bps <= 10000 -> result == true")
+pub fn admit_ear_safe_note(note: u8, velocity: u8, gain_bps: u32) -> bool {
+    note <= 127u8 && velocity <= 127u8 && gain_bps <= 10000u32
+}
+
+/// Dorian scale degree quantizer (0-based degree -> MIDI note, clamped <= 127).
+pub fn dorian_note(root_midi: u8, degree: u8) -> u8 {
+    let oct: u16 = degree.to_u16() / 7u16
+    let idx: u16 = degree.to_u16() % 7u16
+    let semi: u16 = if idx == 0u16 { 0u16 }
+        else if idx == 1u16 { 2u16 }
+        else if idx == 2u16 { 3u16 }
+        else if idx == 3u16 { 5u16 }
+        else if idx == 4u16 { 7u16 }
+        else if idx == 5u16 { 9u16 }
+        else { 10u16 }
+    let raw: u16 = root_midi.to_u16() + oct * 12u16 + semi
+    if raw > 127u16 { 127u8 } else { raw.to_u8() }
+}
+
+/// Exact 5-stem / 8-stem solo-overrides-mute bitmask (matches `heart-verified::heart_active_stem_mask`).
+@export("heart_stem_mask")
+pub fn heart_stem_mask(mute_mask: u32, solo_mask: u32, stem_count: u32) -> u32 {
+    if stem_count == 0u32 || stem_count > 8u32 {
+        return 0u32
+    }
+    let valid: u32 = if stem_count == 8u32 { 255u32 } else { (1u32 << stem_count) - 1u32 }
+    let solo_valid: u32 = solo_mask & valid
+    if solo_valid != 0u32 {
+        solo_valid
+    } else {
+        valid & (255u32 ^ (mute_mask & 255u32))
+    }
+}
+
+/// Pure internal heartbeat step: returns a quantized Dorian MIDI note on active pulse steps, or 0 on rest.
+pub fn beat_tick_note(step: u32, root_midi: u32) -> u32 {
+    let s: u32 = step % 8u32
+    // 5-pulse Cuban cinquillo Euclidean heartbeat across 8 steps: [1, 0, 1, 1, 0, 1, 1, 0]
+    let active = s == 0u32 || s == 2u32 || s == 3u32 || s == 5u32 || s == 6u32
+    if !active || root_midi > 108u32 {
+        return 0u32
+    }
+    dorian_note(root_midi.to_u8(), s.to_u8()).to_u32()
+}
+
+/// Pure wasm32 ABI export for `HottubWasm` heartbeat playback.
+@export("heart_beat_tick")
+pub fn heart_beat_tick(step: u32, root_midi: u32) -> u32 {
+    beat_tick_note(step, root_midi)
+}
+
+/// Capability-typed trigger firing one ear-safe symbolic heartbeat note.
+pub fn trigger_heartbeat(stem: u32, step: u32) -> bool
+    needs { BeatClock, NoteEmit }
+{
+    let cur_bpm = BeatClock.bpm()
+    if !admit_bpm(cur_bpm) {
+        return false
+    }
+    let note_u32 = beat_tick_note(step, 62u32)
+    if note_u32 == 0u32 {
+        return true
+    }
+    let note = note_u32.to_u8()
+    if !admit_ear_safe_note(note, 92u8, 8500u32) {
+        return false
+    }
+    NoteEmit.emit_note(stem, note, 92u8, 8500u32)
+}
+
+test "Heart music heartbeat, ear-safe bounds, and stem solo/mute algebra pass offline" {
+    provide { BeatClock.Fixed, NoteEmit.Mock } {
+        assert admit_bpm(96u32)
+        assert !admit_bpm(19u32)
+        assert !admit_bpm(301u32)
+        assert admit_ear_safe_note(62u8, 92u8, 10000u32)
+        assert !admit_ear_safe_note(62u8, 92u8, 10001u32)
+        assert heart_beat_tick(0u32, 62u32) == 62u32
+        assert heart_beat_tick(1u32, 62u32) == 0u32
+        assert heart_beat_tick(2u32, 62u32) == 65u32
+        assert heart_stem_mask(0u32, 0u32, 5u32) == 31u32
+        assert heart_stem_mask(31u32, 4u32, 5u32) == 4u32
+        assert trigger_heartbeat(3u32, 0u32)
+        assert trigger_heartbeat(3u32, 1u32)
+    }
+}

@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" role="img" aria-label="Heart Language Favicon">
+  <defs>
+    <linearGradient id="fg" x1="15%" y1="10%" x2="85%" y2="90%">
+      <stop offset="0%" stop-color="#FF7A59"/>
+      <stop offset="100%" stop-color="#C9331B"/>
+    </linearGradient>
+  </defs>
+  <rect width="64" height="64" rx="14" fill="#101114"/>
+  <path d="M32 52 C32 52 11 39 11 24.5 C11 17 17 12 24 12 C28.2 12 30.8 14.1 32 17 C33.2 14.1 35.8 12 40 12 C47 12 53 17 53 24.5 C53 39 32 52 32 52 Z" fill="url(#fg)"/>
+  <path d="M16 30 L23.5 30 L26.5 23.5 L30.2 36.5 L34.2 21.5 L37.8 32 L41 30 L48 30" fill="none" stroke="#FAF7F2" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

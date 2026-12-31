@@ -1,0 +1,41 @@
+// SPDX-License-Identifier: Apache-2.0 OR MIT
+// Copyright 2026 Hottub, Inc.
+// Canonical Hottub ecosystem capability interfaces for Heart cartridges (`caps: []`).
+
+namespace heart.hottub
+
+/// Read-only Hottub FM & Groove musical presence context (never raw audio DSP thread).
+pub service GrooveSession {
+    fn session_bpm() -> u32
+    fn listener_count() -> u32
+}
+
+pub layer GrooveSession.Fixed: GrooveSession {
+    fn session_bpm() -> u32 { 104u32 }
+    fn listener_count() -> u32 { 7u32 }
+}
+
+/// Safe public-URL scheme gate (`surf://` only, zero `chrome://`).
+/// @certified
+/// @ensures("scheme_code == 0 -> result == true")
+/// @ensures("scheme_code != 0 -> result == false")
+pub fn admit_public_scheme(scheme_code: u32) -> bool {
+    scheme_code == 0u32
+}
+
+/// Returns whether a Hottub Groove room is ready for a synchronized symbolic Heartbeat cue.
+pub fn groove_sync_ready() -> bool
+    needs { GrooveSession }
+{
+    let bpm = GrooveSession.session_bpm()
+    let listeners = GrooveSession.listener_count()
+    bpm >= 20u32 && bpm <= 300u32 && listeners > 0u32
+}
+
+test "Heart Hottub Groove capability and surf:// gate pass offline" {
+    provide { GrooveSession.Fixed } {
+        assert admit_public_scheme(0u32)
+        assert !admit_public_scheme(1u32)
+        assert groove_sync_ready()
+    }
+}

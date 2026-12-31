@@ -1,0 +1,11 @@
+/// Heart by Hottub standard capability & music workspace (`caps: []`).
+///
+/// Separate from upstream `workspace.blood` so `git fetch upstream && git merge upstream/dev`
+/// remains 100% conflict-free while `blood test --engine vm` validates Heart's music &
+/// Hottub packages in milliseconds with zero ambient OS/FS/Net/Clock capabilities.
+Workspace {
+    members: [
+        "pkg/heart_music",
+        "pkg/heart_hottub",
+    ]
+}

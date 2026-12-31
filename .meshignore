@@ -1,0 +1,16 @@
+.git/
+target/
+.DS_Store
+# Exclude upstream Blood self-hosted compiler/std/site tree from Rust Cargo Mesh syncs
+apps/
+bench/
+compiler/
+docs/
+editors/
+examples/
+pkg/
+releases/
+site/
+skills/
+std/
+tools/

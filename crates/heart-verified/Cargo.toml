@@ -1,0 +1,21 @@
+[package]
+name = "heart-verified"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+homepage.workspace = true
+publish.workspace = true
+description = "LeanRust-certified (#![no_std], #![forbid(unsafe_code)]) Trust Envelope defaults, surf:// URL hygiene, and formal musical heartbeat/tempo/MIDI/polyphony/ear-safe-gain/stem-mixer/PCM-budget/rational-clock kernels for the Heart programming language, mechanically proved by Lean 4.35.0."
+
+[lib]
+name = "heart_verified"
+path = "src/lib.rs"
+crate-type = ["rlib"]
+
+[dependencies]
+leanrust = { path = "../../../leanrust/crates/leanrust" }
+
+[lints]
+workspace = true

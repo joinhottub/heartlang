@@ -1,0 +1,23 @@
+[package]
+name = "heart-cli"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+homepage.workspace = true
+publish.workspace = true
+description = "Zero-third-party-dependency LeanRust CLI (`heart`) for the Heart programming language: safe Wasm MVP builds, offline VM tests, deterministic Euclidean music scores, build/proof sonification, source inspection, and Lean 4.35.0 @certified extraction."
+
+[[bin]]
+name = "heart"
+path = "src/main.rs"
+
+[dependencies]
+heart-core = { path = "../heart-core" }
+heart-verified = { path = "../heart-verified" }
+hottub-blood-core = { path = "../../../hottub/engines/hottub-blood-core" }
+hottub-web-primitives = { path = "../../../hottub/engines/hottub-web-primitives", default-features = false }
+
+[lints]
+workspace = true

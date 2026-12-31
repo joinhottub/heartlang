@@ -1,0 +1,23 @@
+Heart Programming Language (Heart by Hottub)
+Repository: https://github.com/joinhottub/heartlang
+Website:    https://heart.hottub.tech
+Community:  https://hottub.dev/communities/heart
+Social:     https://x.com/buildinheart (@buildinheart)
+Contact:    heartlang@hottub.email
+Copyright (c) 2026 Hottub, Inc. and Heart Contributors
+
+Heart is an open-source, surgical MIT-licensed fork of the Blood programming language:
+  Upstream project: anomalyco/blood (https://github.com/anomalyco/blood)
+  Upstream copyright: Copyright (c) 2026 Anomaly
+  Upstream license: MIT License (preserved verbatim in LICENSE)
+  Forked from upstream/dev commit: 2407487c00e821b97a0d0d2269ab15927cab4cf7
+
+Original Blood source files remain under the MIT License (see LICENSE and
+THIRD-PARTY-NOTICES.md). Hottub's open-source Heart overlay additions (Heart
+LeanRust verified kernels, Heart core music & proof engine, Heart CLI, and
+Heart standard packages under crates/ and heart_workspace/) are dual-licensed
+under MIT OR Apache-2.0 so anyone may use, fork, and contribute freely.
+
+Heart is an independent open-source project maintained by Hottub and its
+contributors at github.com/joinhottub/heartlang and is not affiliated with,
+sponsored by, or endorsed by Anomaly or the Blood core team.
