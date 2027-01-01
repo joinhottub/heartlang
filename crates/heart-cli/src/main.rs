@@ -660,7 +660,7 @@ Music and proofs
 
 WebAssembly
   heart build-wasm ENTRY -o FILE
-  heart seal-wasm FILE FILE   (--profile harmonic-pod|... --max-pages 64)
+  heart seal-wasm FILE FILE   (--max-pages 64; --profile harmonic-pod for a small program in Harmonic)
 
 This computer
   heart setup           fetch the compiler and make heart known to your shell (--no-path)

@@ -42,8 +42,8 @@ heart run      # needs a C compiler
 - After every change: `heart check`, then `heart test`. Before you are done: `heart lint`.
 - Look before you write: `heart guide`, `heart guide std`, `heart guide list`, `heart map --sig 'std.*text*'`,
   `heart pkg search WORD`.
-- One file that uses only `std` needs no project: `heart run FILE.heart`. In a Heart newer than 0.1.1, `heart check`,
-  `heart test` and `heart lint` take one too.
+- One file that uses only `std` needs no project: `heart run FILE.heart`. `heart check`, `heart test` and `heart lint` take one
+  too.
 - Every command of Blood works as `heart COMMAND`, and messages name your `.heart` files. Where a text about the language says
   `blood`, write `heart`; where it says `.blood`, write `.heart`.
 - Leave `.heart-build/` alone and out of git. Heart lays your project out there for the compiler.
@@ -95,6 +95,10 @@ most) and refuses one that wants anything from outside.
 
 - `heart beat --bpm 96 --scale dorian --pulses 5 --steps 8 --bars 2` writes a beat down as notes, in JSON. Time is counted in
   960 ticks to a quarter note.
+- Heart's own beat, scale and mixer, in your program:
+  `heart pkg add github:joinhottub/heartlang@heart-music-v0.1.1 --name heart --path heart_workspace/pkg/heart_music`. Then
+  `heart.music.beat_tick_note(step, 62u32)` is the note of a step, or 0 for a rest, and `heart map --sig 'heart.music.*'`
+  lists the rest.
 - Lean can prove what a small function promises, for every input. Mark it with `/// @certified` and say the promise in
   `/// @ensures("bpm < 20 || bpm > 300 -> result == false")` lines; it may use whole numbers, `bool`, `if` and comparisons. Then
   `heart prove FILE.heart --out FILE.rs` and `leanrust prove FILE.rs`. `leanrust check FILE.rs` needs no Lean and names an input

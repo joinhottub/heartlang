@@ -11,14 +11,14 @@ dependencies = [
 
 [[package]]
 name = "heart-audio-verified"
-version = "0.1.1"
+version = "0.1.2"
 dependencies = [
  "leanrust",
 ]
 
 [[package]]
 name = "heart-cli"
-version = "0.1.1"
+version = "0.1.2"
 dependencies = [
  "heart-core",
  "heart-verified",
@@ -29,7 +29,7 @@ dependencies = [
 
 [[package]]
 name = "heart-core"
-version = "0.1.1"
+version = "0.1.2"
 dependencies = [
  "heart-verified",
  "hottub-blood-core",
@@ -40,28 +40,28 @@ dependencies = [
 
 [[package]]
 name = "heart-harmonic-verified"
-version = "0.1.1"
+version = "0.1.2"
 dependencies = [
  "leanrust",
 ]
 
 [[package]]
 name = "heart-pack"
-version = "0.1.1"
+version = "0.1.2"
 dependencies = [
  "hottub-seal-core",
 ]
 
 [[package]]
 name = "heart-tech-verified"
-version = "0.1.1"
+version = "0.1.2"
 dependencies = [
  "leanrust",
 ]
 
 [[package]]
 name = "heart-verified"
-version = "0.1.1"
+version = "0.1.2"
 dependencies = [
  "leanrust",
 ]
