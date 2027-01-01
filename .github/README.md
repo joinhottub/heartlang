@@ -1,11 +1,10 @@
 <p align="center">
-  <a href="https://heart.hottub.tech"><img src="/assets/brand/heart-mark.svg" width="112" height="112" alt="A red heart with a heartbeat across it"></a>
+  <a href="https://heart.hottub.tech"><img src="/assets/brand/heart-pluto.webp" width="100%" alt="Heart. A language for music and small WebAssembly programs. Beside the name stands Pluto, with the bright heart on its face."></a>
+  <br>
+  <sub>Pluto and its icy heart, seen by the New Horizons spacecraft on July 14, 2015. Photo: <a href="https://www.nasa.gov/image-article/10-years-ago-nasas-new-horizons-captures-plutos-heart/">NASA/Johns Hopkins University Applied Physics Laboratory/Southwest Research Institute/Alex Parker</a></sub>
 </p>
 
-<h1 align="center">Heart</h1>
-
 <p align="center">
-  <b>A language for music and small WebAssembly programs.</b><br>
   Open source, by <a href="https://joinhottub.com">Hottub</a>, built on <a href="https://github.com/anomalyco/blood">Blood</a>.
 </p>
 

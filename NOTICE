@@ -21,3 +21,12 @@ under MIT OR Apache-2.0 so anyone may use, fork, and contribute freely.
 Heart is an independent open-source project maintained by Hottub and its
 contributors at github.com/joinhottub/heartlang and is not affiliated with,
 sponsored by, or endorsed by Anomaly or the Blood core team.
+
+The photograph in assets/brand/heart-pluto.webp shows Pluto as NASA's New
+Horizons spacecraft saw it on July 14, 2015:
+  Credit: NASA/Johns Hopkins University Applied Physics Laboratory/Southwest
+          Research Institute/Alex Parker
+  Source: https://www.nasa.gov/image-article/10-years-ago-nasas-new-horizons-captures-plutos-heart/
+It is not covered by Heart's licenses; NASA's rules for its pictures apply
+(https://www.nasa.gov/nasa-brand-center/images-and-media/). NASA has no part
+in Heart and does not endorse it.
