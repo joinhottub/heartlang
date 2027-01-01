@@ -53,6 +53,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "heart-tech-verified"
+version = "0.1.1"
+dependencies = [
+ "leanrust",
+]
+
+[[package]]
 name = "heart-verified"
 version = "0.1.1"
 dependencies = [
