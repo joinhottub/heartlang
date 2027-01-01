@@ -43,8 +43,8 @@ curl -fsSL https://github.com/joinhottub/heartlang/releases/latest/download/hear
 ```
 
 It asks nothing and needs no administrator. Heart goes into `~/.heart`, fetches the Blood compiler it was tried with (about
-135 MB, from Blood's own release), checks its fingerprint, and adds one line to the file your shell reads at its start. In a
-new terminal:
+135 MB, from Blood's own release), checks its fingerprint, and adds one line to the file your shell reads at its start. Then
+open a new terminal (in the one you have, write `~/.heart/bin/heart` for `heart`):
 
 ```sh
 heart new hello
@@ -53,7 +53,8 @@ heart test
 heart run
 ```
 
-The last line prints `x..x..x.`, a rhythm called tresillo. Change the 3 and the 8 in `src/hello.heart` and run it again.
+`heart test` ends with `passed=2 failed=0`, and `heart run` prints `x..x..x.`, a rhythm called tresillo. Change the 3 and the
+8 in `src/hello.heart` and run it again.
 
 `heart help` lists every command. `heart doctor` says what is here and what is missing, `heart update` fetches a newer Heart,
 and `heart remove --yes` takes it all away. Tests need nothing else; `heart run` and `heart build` need a C compiler, which a
