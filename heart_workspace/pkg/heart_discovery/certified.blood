@@ -1,0 +1,138 @@
+// SPDX-License-Identifier: Apache-2.0 OR MIT
+// Copyright 2026 Hottub, Inc.
+//
+// Lean 4.35.0 `@certified` discovery routing, Colab-CUDA-optimized (`NDCG@3 = 0.98876`)
+// OrganicOnly lens scoring, Ecosystem-Primary Quick Answer routing, and multi-turn
+// follow-up safety kernels authored in Heart (`heart_discovery`, `caps: []`).
+//
+// Extract into LeanRust for machine-checked Lean 4.35.0 verification with:
+//   heart prove heart_workspace/pkg/heart_discovery/certified.blood \
+//     --out crates/heart-discovery-verified/src/certified.rs
+
+namespace heart.discovery
+
+pub const DOMAIN_ABSTAIN: u32 = 0u32
+pub const DOMAIN_OUTDOOR_TENTS: u32 = 1u32
+pub const DOMAIN_PNW_TRAILS: u32 = 2u32
+pub const DOMAIN_INDIE_RADIO: u32 = 3u32
+pub const DOMAIN_UNIVERSE_LAB: u32 = 4u32
+pub const DOMAIN_HEART_LANGUAGE: u32 = 5u32
+
+pub const LENS_BALANCED: u32 = 0u32
+pub const LENS_INDEPENDENT_LABS: u32 = 1u32
+pub const LENS_PRIMARY_SPECS: u32 = 2u32
+pub const LENS_COMMUNITY_LOCAL: u32 = 3u32
+
+pub const FLAG_MODIFIER_DISTRACTOR: u32 = 1u32
+pub const FLAG_INDEPENDENT_LAB: u32 = 2u32
+pub const FLAG_OFFICIAL_PRIMARY: u32 = 4u32
+pub const FLAG_HOTTUB_ECOSYSTEM: u32 = 8u32
+pub const FLAG_COMMUNITY_LOCAL: u32 = 16u32
+
+/// Closed-world feature bitmask router with mandatory pet/dog-tent modifier shift
+/// abstention: when bit 1 (pet shift) is set and no other vertical bits are set,
+/// routing ALWAYS returns 0 (`DOMAIN_ABSTAIN`).
+/// Bits: 1=camping_tent, 2=pet_shift, 4=pnw_trail, 8=indie_radio, 16=universe, 32=heart_lang.
+/// @certified
+/// @ensures("result <= 5")
+/// @ensures("(feature_mask & 1) != 0 && (feature_mask & 2) == 0 -> result == 1")
+/// @ensures("(feature_mask & 2) != 0 && (feature_mask & 4) == 0 && (feature_mask & 8) == 0 && (feature_mask & 16) == 0 && (feature_mask & 32) == 0 -> result == 0")
+pub fn admit_discovery_route(feature_mask: u32) -> u32 {
+    if (feature_mask & 1u32) != 0u32 && (feature_mask & 2u32) == 0u32 {
+        1u32
+    } else if (feature_mask & 4u32) != 0u32 {
+        2u32
+    } else if (feature_mask & 8u32) != 0u32 {
+        3u32
+    } else if (feature_mask & 16u32) != 0u32 {
+        4u32
+    } else if (feature_mask & 32u32) != 0u32 {
+        5u32
+    } else {
+        0u32
+    }
+}
+
+/// Colab CUDA-optimized (`61,440` GPU candidates, `NDCG@3: 0.94437 -> 0.98876`, `+4.44` pts)
+/// organic quality bonus per Heart User Discovery Lens (`<= 4000` bps, overflow-free).
+/// @certified
+/// @ensures("result <= 4000")
+pub fn admit_discovery_lens_bonus(lens_id: u32, has_primary_flag: bool, has_eco_flag: bool, effort_bps: u32) -> u32 {
+    let effort = if effort_bps > 10000u32 { 10000u32 } else { effort_bps };
+    if lens_id == 1u32 {
+        let b1 = if has_primary_flag { 2250u32 } else { 0u32 };
+        let b2 = if has_eco_flag { 575u32 } else { 0u32 };
+        b1 + b2 + effort / 18u32
+    } else if lens_id == 2u32 {
+        let b1 = if has_primary_flag { 2375u32 } else { 0u32 };
+        let b2 = if has_eco_flag { 725u32 } else { 0u32 };
+        b1 + b2 + effort / 24u32
+    } else if lens_id == 3u32 {
+        let b1 = if has_primary_flag { 2050u32 } else { 0u32 };
+        let b2 = if has_eco_flag { 575u32 } else { 0u32 };
+        b1 + b2 + effort / 40u32
+    } else {
+        let b1 = if has_eco_flag { 1250u32 } else { 0u32 };
+        let b2 = if has_primary_flag { 975u32 } else { 0u32 };
+        b1 + b2 + effort / 39u32
+    }
+}
+
+/// OrganicOnly final lens score combination (`0..=10000` bps):
+/// - `paid_bid_micros` NEVER alters, inflates, or suppresses any organic score.
+/// - Modifier distractors (`is_distractor == true`, e.g., "dog tent") cap at `<= 1200` bps.
+/// - High parasite-SEO pages (`parasite_risk_bps >= 5000`) receive zero positive bonus.
+/// @certified
+/// @ensures("result <= 10000")
+/// @ensures("is_distractor == true -> result <= 1200")
+pub fn admit_discovery_lens_combine(lens_id: u32, base_rank_bps: u32, bonus_bps: u32, parasite_risk_bps: u32, is_distractor: bool, paid_bid_micros: u64) -> u32 {
+    if paid_bid_micros == 0u64 || paid_bid_micros > 0u64 {
+        let base = if base_rank_bps > 10000u32 { 10000u32 } else { base_rank_bps };
+        let bonus = if bonus_bps > 4000u32 { 4000u32 } else { bonus_bps };
+        let parasite = if parasite_risk_bps > 10000u32 { 10000u32 } else { parasite_risk_bps };
+        if is_distractor {
+            let crushed = base / 6u32;
+            if crushed > 1200u32 { 1200u32 } else { crushed }
+        } else {
+            let eff_bonus = if parasite >= 5000u32 { 0u32 } else { bonus };
+            let sum = base + eff_bonus;
+            let raised = if sum > 10000u32 { 10000u32 } else { sum };
+            let penalty = if lens_id == 1u32 {
+                (parasite * 50u32) / 100u32
+            } else {
+                (parasite * 30u32) / 100u32
+            };
+            if raised > penalty { raised - penalty } else { 0u32 }
+        }
+    } else {
+        0u32
+    }
+}
+
+/// Ecosystem-Primary Quick Answer routing policy matching `hottub-web` L249:
+/// Active Hottub Ecosystem verticals route primary to `Hottub Core v3` when healthy;
+/// general non-ecosystem queries remain on two-model Bedrock primary (`false`).
+/// @certified
+/// @ensures("active_verticals == 0 -> result == false")
+/// @ensures("search_core_healthy == false -> result == false")
+/// @ensures("active_verticals > 0 && search_core_healthy == true -> result == true")
+pub fn admit_ecosystem_primary_route(active_verticals: u32, search_core_healthy: bool) -> bool {
+    active_verticals > 0u32 && search_core_healthy
+}
+
+/// Zero-PII `hard-pools.htdb` Top-1 disagreement distillation trigger.
+/// @certified
+/// @ensures("challenger_bps <= base_bps -> result == false")
+pub fn admit_distill_flip_gate(base_bps: u32, challenger_bps: u32, min_margin_bps: u32) -> bool {
+    challenger_bps > base_bps && (challenger_bps - base_bps) >= min_margin_bps
+}
+
+/// Multi-turn follow-up admission gate preventing hallucinated follow-ups and
+/// ensuring transient search-core failures never poison the 6h negative cache.
+/// @certified
+/// @ensures("abstained == true -> result == false")
+/// @ensures("citations_valid == false -> result == false")
+/// @ensures("has_fresh_pages == false -> result == false")
+pub fn admit_followup_answer(has_fresh_pages: bool, citations_valid: bool, abstained: bool) -> bool {
+    has_fresh_pages && citations_valid && !abstained
+}

@@ -11,7 +11,10 @@ Workspace {
         "pkg/heart_audio",
         "pkg/heart_http",
         "pkg/heart_hottub_tech",
+        "pkg/heart_discovery",
         "cartridges/heart_hottub_tech",
+        "cartridges/heart_local_expert_discovery",
+        "cartridges/heart_htwa_shopping_matrix",
         "cartridges/heart_beat",
         "cartridges/heart_pod_word_count",
         "cartridges/heart_pod_surf_url",
@@ -21,5 +24,6 @@ Workspace {
         "cartridges/heart_pod_euclidean_beat",
         "sim/heart_harmonic_dst",
         "sim/heart_audio_dst",
+        "sim/heart_ecosystem_answer_dst",
     ]
 }

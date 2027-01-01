@@ -1,0 +1,63 @@
+LeanRust certificate
+fragment: leanrust-core-3
+status: CERTIFIED
+lean: leanprover/lean4:v4.35.0
+fingerprint: blake3:1dcf87537e7417bf6d9cf0fb5d326fd597ebbce762a20d616746597f55b5712e
+kernel_blake3: a43e174c84a900ff2bd78eb830b695b2ea902c17c77178598b92db2a0042a900
+proof_blake3: 6f9f3b2218a5541403b23df5d8b8bfd6733acd02e1e12b757bdcb4606ba550c8
+overflow_freedom: PROVED (SafeUnhackable / cmdSafe for all fixed-width integer ops)
+axioms: AUDITED (standard Lean foundational axioms only; 0 sorry, 0 compiler axioms)
+
+admit_discovery_route (/Users/jeffpittman/developer/heart/crates/heart-discovery-verified/src/certified.rs:11)
+  theorem: Generated.admit_discovery_route_unhackable (SafeUnhackable; axioms: propext, Classical.choice, Quot.sound)
+  ensures: 3
+  theorem: Generated.admit_discovery_route_typed (axioms: propext, Quot.sound)
+  theorem: Generated.admit_discovery_route_noninterfering (axioms: propext, Classical.choice, Quot.sound)
+  noninterference: claimed for confidentiality and integrity
+
+admit_discovery_lens_bonus (/Users/jeffpittman/developer/heart/crates/heart-discovery-verified/src/certified.rs:35)
+  theorem: Generated.admit_discovery_lens_bonus_unhackable (SafeUnhackable; axioms: propext, Classical.choice, Quot.sound)
+  ensures: 1
+  theorem: Generated.admit_discovery_lens_bonus_typed (axioms: propext, Quot.sound)
+  theorem: Generated.admit_discovery_lens_bonus_noninterfering (axioms: propext, Classical.choice, Quot.sound)
+  noninterference: claimed for confidentiality and integrity
+
+admit_discovery_lens_combine (/Users/jeffpittman/developer/heart/crates/heart-discovery-verified/src/certified.rs:67)
+  theorem: Generated.admit_discovery_lens_combine_unhackable (SafeUnhackable; axioms: propext, Classical.choice, Quot.sound)
+  ensures: 2
+  theorem: Generated.admit_discovery_lens_combine_typed (axioms: propext, Quot.sound)
+  theorem: Generated.admit_discovery_lens_combine_noninterfering (axioms: propext, Classical.choice, Quot.sound)
+  noninterference: claimed for confidentiality and integrity
+
+admit_ecosystem_primary_route (/Users/jeffpittman/developer/heart/crates/heart-discovery-verified/src/certified.rs:99)
+  theorem: Generated.admit_ecosystem_primary_route_unhackable (SafeUnhackable; axioms: propext, Quot.sound)
+  ensures: 3
+  theorem: Generated.admit_ecosystem_primary_route_typed (axioms: propext, Quot.sound)
+  theorem: Generated.admit_ecosystem_primary_route_noninterfering (axioms: propext, Classical.choice, Quot.sound)
+  noninterference: claimed for confidentiality and integrity
+
+admit_distill_flip_gate (/Users/jeffpittman/developer/heart/crates/heart-discovery-verified/src/certified.rs:110)
+  theorem: Generated.admit_distill_flip_gate_unhackable (SafeUnhackable; axioms: propext, Quot.sound)
+  ensures: 1
+  theorem: Generated.admit_distill_flip_gate_typed (axioms: propext, Quot.sound)
+  theorem: Generated.admit_distill_flip_gate_noninterfering (axioms: propext, Classical.choice, Quot.sound)
+  noninterference: claimed for confidentiality and integrity
+
+admit_followup_answer (/Users/jeffpittman/developer/heart/crates/heart-discovery-verified/src/certified.rs:123)
+  theorem: Generated.admit_followup_answer_unhackable (SafeUnhackable; axioms: propext, Classical.choice, Quot.sound)
+  ensures: 3
+  theorem: Generated.admit_followup_answer_typed (axioms: propext, Quot.sound)
+  theorem: Generated.admit_followup_answer_noninterfering (axioms: propext, Classical.choice, Quot.sound)
+  noninterference: claimed for confidentiality and integrity
+
+Trusted computing base:
+- the Lean 4 kernel (leanprover/lean4:v4.35.0)
+- LeanRust kernel modules (Label, Lang, Semantics, Typing, Soundness, Hoare; blake3:a43e174c84a900ff2bd78eb830b695b2ea902c17c77178598b92db2a0042a900)
+- this extractor's model of leanrust-core-3 (target/leanrust/Prove.lean is that model)
+- the requires and ensures clauses, which define what unhackable means for each function
+- trusted inputs, assumed chosen by the program rather than by the attacker
+
+Not covered:
+- code outside leanrust-core-3
+- the Rust compiler, the operating system, and the hardware (hardware/codegen timing outside source-level #[constant_time] trace model)
+- a spec that allows the behavior you meant to forbid

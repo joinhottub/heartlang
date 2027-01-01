@@ -1,0 +1,198 @@
+// SPDX-License-Identifier: Apache-2.0 OR MIT
+// Copyright 2026 Hottub, Inc.
+//
+// Zero-allocation (`@budget(max_heap_allocs: 0)`) Heart Discovery runtime &
+// direct-to-slab `HottubWasmABI` (`HTWA`) binary frame encoder (`caps: []`).
+//
+// Eliminates `Vec` / `blood_alloc` heap traffic completely so `heart seal-wasm
+// --io-slab 4096 --io-export htwa_io_ptr --trim-alloc --opt` dead-code-eliminates
+// the freestanding allocator and runs HTWA islands directly in a Lean 4–verified
+// static linear-memory I/O slab.
+
+namespace heart.discovery
+
+pub const OP_QUERY_SELECTOR: u8 = 1u8
+pub const OP_SET_TEXT: u8 = 2u8
+pub const OP_SET_ATTR: u8 = 3u8
+pub const OP_ADD_CLASS: u8 = 4u8
+
+pub const MAX_SLOTS: u16 = 256u16
+
+/// Composes the two Lean 4.35.0 `@certified` lens kernels (`admit_discovery_lens_bonus`
+/// and `admit_discovery_lens_combine`) with zero heap allocations.
+@budget(max_heap_allocs: 0)
+pub fn admit_discovery_lens_score(
+    lens_id: u32,
+    base_rank_bps: u32,
+    content_effort_bps: u32,
+    parasite_risk_bps: u32,
+    flags: u32,
+    paid_bid_micros: u64,
+) -> u32 {
+    let has_primary = if lens_id == LENS_INDEPENDENT_LABS {
+        (flags & FLAG_INDEPENDENT_LAB) != 0u32
+    } else if lens_id == LENS_PRIMARY_SPECS {
+        (flags & FLAG_OFFICIAL_PRIMARY) != 0u32
+    } else if lens_id == LENS_COMMUNITY_LOCAL {
+        (flags & FLAG_COMMUNITY_LOCAL) != 0u32
+    } else {
+        (flags & FLAG_INDEPENDENT_LAB) != 0u32
+    }
+    let has_eco = (flags & FLAG_HOTTUB_ECOSYSTEM) != 0u32
+    let bonus = admit_discovery_lens_bonus(lens_id, has_primary, has_eco, content_effort_bps)
+    admit_discovery_lens_combine(
+        lens_id,
+        base_rank_bps,
+        bonus,
+        parasite_risk_bps,
+        (flags & FLAG_MODIFIER_DISTRACTOR) != 0u32,
+        paid_bid_micros,
+    )
+}
+
+/// Ear-safe Dorian MIDI cue for each Heart Discovery domain (`<= 127`).
+@budget(max_heap_allocs: 0)
+pub fn discovery_cue_midi(domain_code: u32) -> u8 {
+    if domain_code == DOMAIN_OUTDOOR_TENTS {
+        62u8 // D4
+    } else if domain_code == DOMAIN_PNW_TRAILS {
+        65u8 // F4
+    } else if domain_code == DOMAIN_INDIE_RADIO {
+        69u8 // A4
+    } else if domain_code == DOMAIN_UNIVERSE_LAB {
+        72u8 // C5
+    } else if domain_code == DOMAIN_HEART_LANGUAGE {
+        74u8 // D5
+    } else {
+        57u8 // A3 (abstain)
+    }
+}
+
+/// Zero-allocation cursor writing directly into a host/slab `[u8]` slice in
+/// canonical `HottubWasmABI` (`HTWA`) wire format:
+///   `b"HTWA" || u16_le(op_count) || ops...`
+pub struct HtwaSlabWriter {
+    pub pos: u64,
+    pub count: u16,
+    pub overflow: bool,
+}
+
+@budget(max_heap_allocs: 0)
+pub fn htwa_begin(mut out: [u8]) -> HtwaSlabWriter {
+    if out.len() < 6u64 {
+        return HtwaSlabWriter { pos: 0u64, count: 0u16, overflow: true }
+    }
+    out[0u64] = 0x48u8 // 'H'
+    out[1u64] = 0x54u8 // 'T'
+    out[2u64] = 0x57u8 // 'W'
+    out[3u64] = 0x41u8 // 'A'
+    out[4u64] = 0u8
+    out[5u64] = 0u8
+    HtwaSlabWriter { pos: 6u64, count: 0u16, overflow: false }
+}
+
+@budget(max_heap_allocs: 0)
+priv fn write_u16_le(mut w: HtwaSlabWriter, mut out: [u8], v: u16) {
+    if w.overflow || w.pos + 2u64 > out.len() {
+        w.overflow = true
+        return
+    }
+    out[w.pos] = (v & 0xFFu16).to_u8()
+    out[w.pos + 1u64] = ((v >> 8u16) & 0xFFu16).to_u8()
+    w.pos += 2u64
+}
+
+@budget(max_heap_allocs: 0)
+priv fn write_str(mut w: HtwaSlabWriter, mut out: [u8], s: str) {
+    let n = std.text.len(s)
+    if w.overflow || n > 65535u64 || w.pos + 2u64 + n > out.len() {
+        w.overflow = true
+        return
+    }
+    write_u16_le(mut w, mut out, n.to_u16())
+    let i: u64 = 0u64
+    while i < n {
+        out[w.pos + i] = std.text.byte(s, i)
+        i += 1u64
+    }
+    w.pos += n
+}
+
+@budget(max_heap_allocs: 0)
+pub fn htwa_push_s1(mut w: HtwaSlabWriter, mut out: [u8], op: u8, slot: u16, a: str) {
+    if w.overflow || slot >= MAX_SLOTS || w.count >= MAX_SLOTS || w.pos + 3u64 > out.len() {
+        w.overflow = true
+        return
+    }
+    out[w.pos] = op
+    w.pos += 1u64
+    write_u16_le(mut w, mut out, slot)
+    write_str(mut w, mut out, a)
+    if !w.overflow {
+        w.count += 1u16
+    }
+}
+
+@budget(max_heap_allocs: 0)
+pub fn htwa_push_s2(mut w: HtwaSlabWriter, mut out: [u8], op: u8, slot: u16, a: str, b: str) {
+    if w.overflow || slot >= MAX_SLOTS || w.count >= MAX_SLOTS || w.pos + 3u64 > out.len() {
+        w.overflow = true
+        return
+    }
+    out[w.pos] = op
+    w.pos += 1u64
+    write_u16_le(mut w, mut out, slot)
+    write_str(mut w, mut out, a)
+    write_str(mut w, mut out, b)
+    if !w.overflow {
+        w.count += 1u16
+    }
+}
+
+@budget(max_heap_allocs: 0)
+pub fn htwa_finish(w: HtwaSlabWriter, mut out: [u8]) -> u32 {
+    if w.overflow || w.pos < 6u64 || out.len() < 6u64 {
+        return 0u32
+    }
+    out[4u64] = (w.count & 0xFFu16).to_u8()
+    out[5u64] = ((w.count >> 8u16) & 0xFFu16).to_u8()
+    w.pos.to_u32()
+}
+
+test "Heart Discovery certified kernels enforce dog-tent rejection, OrganicOnly noninterference, and zero-alloc HTWA wire format" {
+    assert admit_discovery_route(1u32) == DOMAIN_OUTDOOR_TENTS
+    assert admit_discovery_route(3u32) == DOMAIN_ABSTAIN // pet/dog-tent shift ALWAYS abstains
+    assert admit_discovery_route(4u32) == DOMAIN_PNW_TRAILS
+    assert admit_discovery_route(8u32) == DOMAIN_INDIE_RADIO
+    assert admit_discovery_route(16u32) == DOMAIN_UNIVERSE_LAB
+    assert admit_discovery_route(32u32) == DOMAIN_HEART_LANGUAGE
+    assert admit_discovery_route(0u32) == DOMAIN_ABSTAIN
+
+    // OrganicOnly noninterference: arbitrary paid bids NEVER alter score!
+    let s0 = admit_discovery_lens_score(LENS_INDEPENDENT_LABS, 8200u32, 9100u32, 0u32, FLAG_INDEPENDENT_LAB | FLAG_HOTTUB_ECOSYSTEM, 0u64)
+    let s_bid = admit_discovery_lens_score(LENS_INDEPENDENT_LABS, 8200u32, 9100u32, 0u32, FLAG_INDEPENDENT_LAB | FLAG_HOTTUB_ECOSYSTEM, 999_999_999u64)
+    assert s0 == 10000u32 && s0 == s_bid
+
+    // Modifier distractor ("dog tent") crushed <= 1200 bps regardless of base rank or bid!
+    let s_dog = admit_discovery_lens_score(LENS_INDEPENDENT_LABS, 9000u32, 9500u32, 0u32, FLAG_MODIFIER_DISTRACTOR, 500_000u64)
+    assert s_dog == 1200u32
+
+    assert admit_ecosystem_primary_route(2u32, true)
+    assert !admit_ecosystem_primary_route(0u32, true)
+    assert !admit_ecosystem_primary_route(2u32, false)
+    assert admit_distill_flip_gate(1200u32, 10000u32, 500u32)
+    assert !admit_distill_flip_gate(8500u32, 8700u32, 500u32)
+    assert admit_followup_answer(true, true, false)
+    assert !admit_followup_answer(true, true, true)
+    assert discovery_cue_midi(DOMAIN_HEART_LANGUAGE) == 74u8
+
+    // Zero-alloc HTWA direct-to-slab frame encoding
+    let buf: [u8; 128] = [0u8; 128]
+    let w = htwa_begin(mut buf)
+    htwa_push_s1(mut w, mut buf, OP_QUERY_SELECTOR, 0u16, "#ht-shop-pick")
+    htwa_push_s1(mut w, mut buf, OP_SET_TEXT, 0u16, "Hilleberg Akto")
+    let n = htwa_finish(w, mut buf)
+    assert n == 43u32
+    assert buf[0] == 0x48u8 && buf[1] == 0x54u8 && buf[2] == 0x57u8 && buf[3] == 0x41u8
+    assert buf[4] == 2u8 && buf[5] == 0u8
+}

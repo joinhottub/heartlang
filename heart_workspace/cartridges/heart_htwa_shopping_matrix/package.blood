@@ -1,0 +1,14 @@
+/// Layer 1 Heart zero-allocation `HottubWasmABI` (`HTWA`) interactive Shopping
+/// Matrix island (`caps: []`, `@budget(max_heap_allocs: 0)`, sealed via
+/// `heart seal-wasm --max-pages 16 --io-slab 4096 --io-export htwa_io_ptr --trim-alloc --opt`).
+Package {
+    name: "heart_htwa_shopping_matrix"
+    version: "0.1.0"
+    entry: "heart.cartridge.shop_matrix.root"
+    deps: [
+        Dep { name: "heart_discovery", caps: [] },
+    ]
+    caps: []
+    test_caps: []
+    ffi: Ffi { symbols: ["shopping_matrix_*"] }
+}

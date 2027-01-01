@@ -1,0 +1,14 @@
+/// Layer 1 Heart zero-allocation Local Expert Discovery & User Lens `wasm32`
+/// cartridge (`caps: []`, `@budget(max_heap_allocs: 0)`, sealed via
+/// `heart seal-wasm --max-pages 16 --trim-alloc --opt`).
+Package {
+    name: "heart_local_expert_discovery"
+    version: "0.1.0"
+    entry: "heart.cartridge.discovery.root"
+    deps: [
+        Dep { name: "heart_discovery", caps: [] },
+    ]
+    caps: []
+    test_caps: []
+    ffi: Ffi { symbols: ["discovery_*", "lens_*", "ecosystem_*"] }
+}

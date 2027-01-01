@@ -1,0 +1,13 @@
+/// Heart by Hottub zero-allocation Discovery, Ecosystem Quick Answer & HTWA
+/// binary frame SDK (`caps: []`, `@budget(max_heap_allocs: 0)`, Lean 4.35.0
+/// `@certified` kernels extractable via `heart prove`).
+Package {
+    name: "heart_discovery"
+    version: "0.1.0"
+    deps: [
+        Dep { name: "heart", caps: [] },
+        Dep { name: "heart_hottub", caps: [] },
+    ]
+    caps: []
+    test_caps: []
+}

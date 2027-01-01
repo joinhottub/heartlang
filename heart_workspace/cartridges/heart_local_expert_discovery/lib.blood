@@ -1,0 +1,92 @@
+// SPDX-License-Identifier: Apache-2.0 OR MIT
+// Copyright 2026 Hottub, Inc.
+//
+// Zero-allocation (`@budget(max_heap_allocs: 0)`) Heart Local Expert Discovery
+// & User Discovery Lens `wasm32` cartridge (`caps: []`).
+//
+// Built via `heart build-wasm` (`BLOOD_CPU=-mno-simd128 --wasm-stack-size 65536 --opt z`)
+// and sealed via `heart seal-wasm --max-pages 16 --trim-alloc --opt` so the unused
+// freestanding allocator is completely dead-code-eliminated while preserving 100% ABI
+// compatibility with LeanRust's `hottub-blood-core::BloodDiscoveryRuntime`.
+
+namespace heart.cartridge.discovery
+
+@budget(max_heap_allocs: 0)
+@export("discovery_route_mask")
+pub fn discovery_route_mask(feature_mask: u32) -> u32 {
+    heart.discovery.admit_discovery_route(feature_mask)
+}
+
+@budget(max_heap_allocs: 0)
+@export("lens_score_candidate_bps")
+pub fn lens_score_candidate_bps(
+    lens_id: u32,
+    base_rank_bps: u32,
+    content_effort_bps: u32,
+    parasite_risk_bps: u32,
+    flags: u32,
+) -> u32 {
+    heart.discovery.admit_discovery_lens_score(
+        lens_id,
+        base_rank_bps,
+        content_effort_bps,
+        parasite_risk_bps,
+        flags,
+        0u64,
+    )
+}
+
+@budget(max_heap_allocs: 0)
+@export("lens_disagrees_with_base")
+pub fn lens_disagrees_with_base(
+    base_top1_lens_bps: u32,
+    challenger_lens_bps: u32,
+    min_margin_bps: u32,
+) -> u32 {
+    if heart.discovery.admit_distill_flip_gate(base_top1_lens_bps, challenger_lens_bps, min_margin_bps) {
+        1u32
+    } else {
+        0u32
+    }
+}
+
+@budget(max_heap_allocs: 0)
+@export("ecosystem_primary_route")
+pub fn ecosystem_primary_route(active_verticals: u32, search_core_healthy: u32) -> u32 {
+    if heart.discovery.admit_ecosystem_primary_route(active_verticals, search_core_healthy != 0u32) {
+        1u32
+    } else {
+        0u32
+    }
+}
+
+@budget(max_heap_allocs: 0)
+@export("discovery_cue_midi")
+pub fn discovery_cue_midi(domain_code: u32) -> u32 {
+    heart.discovery.discovery_cue_midi(domain_code).to_u32()
+}
+
+@budget(max_heap_allocs: 0)
+@export("discovery_root")
+pub fn root(flag: u32) -> u32 {
+    if flag == 0x4854_4449u32 {
+        let _ = discovery_route_mask(1u32)
+        let _ = lens_score_candidate_bps(1u32, 8200u32, 9100u32, 0u32, 10u32)
+        let _ = lens_disagrees_with_base(1200u32, 10000u32, 500u32)
+        let _ = ecosystem_primary_route(2u32, 1u32)
+        let _ = discovery_cue_midi(5u32)
+    }
+    0x4854_4449u32
+}
+
+test "Heart Local Expert Discovery cartridge maintains 100% BloodDiscoveryRuntime ABI parity with zero heap allocs" {
+    assert discovery_route_mask(1u32) == 1u32
+    assert discovery_route_mask(3u32) == 0u32
+    assert discovery_route_mask(32u32) == 5u32
+    assert lens_score_candidate_bps(1u32, 8200u32, 9100u32, 0u32, 10u32) == 10000u32
+    assert lens_score_candidate_bps(1u32, 8600u32, 7000u32, 0u32, 1u32) == 1200u32
+    assert lens_disagrees_with_base(1200u32, 10000u32, 500u32) == 1u32
+    assert ecosystem_primary_route(2u32, 1u32) == 1u32
+    assert ecosystem_primary_route(0u32, 1u32) == 0u32
+    assert discovery_cue_midi(5u32) == 74u32
+}

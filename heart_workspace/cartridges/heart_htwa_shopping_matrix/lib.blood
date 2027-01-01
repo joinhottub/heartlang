@@ -1,0 +1,117 @@
+// SPDX-License-Identifier: Apache-2.0 OR MIT
+// Copyright 2026 Hottub, Inc.
+//
+// Zero-allocation (`@budget(max_heap_allocs: 0)`) Heart `HottubWasmABI` (`HTWA`)
+// Interactive "Living Answer" Shopping Matrix Island (`caps: []`, zero JS).
+//
+// Writes the exact 8-command `HTWA` DOM batch directly into the Lean 4.35.0–verified
+// static linear-memory I/O slab (`htwa_io_ptr`) injected by:
+//   heart seal-wasm ... --max-pages 16 --io-slab 4096 --io-export htwa_io_ptr --trim-alloc --opt
+//
+// Completely eliminates `Vec` / `blood_alloc` heap code and roundtrip fuel while
+// maintaining 100% wire parity with `hottub_wasm_abi::CommandBatch::decode`.
+
+namespace heart.cartridge.shop_matrix
+
+pub const USE_ALL_AROUND_2P: u32 = 0u32
+pub const USE_SOLO_4SEASON: u32 = 1u32
+pub const USE_FAMILY_CAR: u32 = 2u32
+pub const USE_BUDGET: u32 = 3u32
+
+@budget(max_heap_allocs: 0)
+pub fn write_shopping_matrix_into(use_case: u32, max_price_usd: u32, mut out: [u8]) -> u32 {
+    let pick_title = "REI Co-op Half Dome SL 2+ ($329)"
+    let pick_meta = "2-person 3-season backpacking · 3 lb 15 oz · verified deals on Shopping by Hottub"
+    let compare_url = "https://shopping.hottub.tech/?q=rei+half+dome+sl+2+tent"
+    let active_chip = "#ht-chip-2p"
+
+    if max_price_usd > 0u32 && max_price_usd < 150u32 {
+        pick_title = "Coleman Sundome 4-Person ($89)"
+        pick_meta = "Budget 4-person dome · 10-min setup · WeatherTec floor · verified deals on Shopping by Hottub"
+        compare_url = "https://shopping.hottub.tech/?q=coleman+sundome+tent"
+        active_chip = "#ht-chip-budget"
+    } else if use_case == USE_SOLO_4SEASON && (max_price_usd == 0u32 || max_price_usd >= 650u32) {
+        pick_title = "Hilleberg Akto ($685)"
+        pick_meta = "Solo 4-season alpine tunnel · 3 lb 12 oz · Kerlon 1200 shell · verified deals on Shopping by Hottub"
+        compare_url = "https://shopping.hottub.tech/?q=hilleberg+akto+tent"
+        active_chip = "#ht-chip-solo"
+    } else if use_case == USE_FAMILY_CAR {
+        if max_price_usd > 0u32 && max_price_usd < 350u32 {
+            pick_title = "Coleman Skydome 6-Person ($179)"
+            pick_meta = "Family 6-person cabin dome · nearly vertical walls · verified deals on Shopping by Hottub"
+            compare_url = "https://shopping.hottub.tech/?q=coleman+skydome+6+person+tent"
+        } else {
+            pick_title = "NEMO Aurora Highrise 6P ($499)"
+            pick_meta = "Standing-height 6-person family tent · dual vestibules · verified deals on Shopping by Hottub"
+            compare_url = "https://shopping.hottub.tech/?q=nemo+aurora+highrise+6p+tent"
+        }
+        active_chip = "#ht-chip-family"
+    } else if use_case == USE_BUDGET {
+        pick_title = "Coleman Sundome 4-Person ($89)"
+        pick_meta = "Budget 4-person dome · 10-min setup · WeatherTec floor · verified deals on Shopping by Hottub"
+        compare_url = "https://shopping.hottub.tech/?q=coleman+sundome+tent"
+        active_chip = "#ht-chip-budget"
+    } else if max_price_usd == 0u32 || max_price_usd >= 499u32 {
+        pick_title = "Big Agnes Copper Spur HV UL2 ($499)"
+        pick_meta = "Ultralight 2-person backpacking · sub-3-lb · dual vestibules · verified deals on Shopping by Hottub"
+        compare_url = "https://shopping.hottub.tech/?q=big+agnes+copper+spur+hv+ul2"
+        active_chip = "#ht-chip-2p"
+    }
+
+    let w = heart.discovery.htwa_begin(mut out)
+    heart.discovery.htwa_push_s1(mut w, mut out, heart.discovery.OP_QUERY_SELECTOR, 0u16, "#ht-shop-pick")
+    heart.discovery.htwa_push_s1(mut w, mut out, heart.discovery.OP_SET_TEXT, 0u16, pick_title)
+    heart.discovery.htwa_push_s1(mut w, mut out, heart.discovery.OP_QUERY_SELECTOR, 1u16, "#ht-shop-meta")
+    heart.discovery.htwa_push_s1(mut w, mut out, heart.discovery.OP_SET_TEXT, 1u16, pick_meta)
+    heart.discovery.htwa_push_s1(mut w, mut out, heart.discovery.OP_QUERY_SELECTOR, 2u16, "#ht-shop-cta")
+    heart.discovery.htwa_push_s2(mut w, mut out, heart.discovery.OP_SET_ATTR, 2u16, "href", compare_url)
+    heart.discovery.htwa_push_s1(mut w, mut out, heart.discovery.OP_QUERY_SELECTOR, 3u16, active_chip)
+    heart.discovery.htwa_push_s1(mut w, mut out, heart.discovery.OP_ADD_CLASS, 3u16, "ht-chip-on")
+    heart.discovery.htwa_finish(w, mut out)
+}
+
+/// Single-shot zero-alloc `HTWA` render directly into the Lean 4–verified static
+/// `htwa_io_ptr` slab (or any host-provided `[u8]` slice).
+@budget(max_heap_allocs: 0)
+@export("shopping_matrix_render_into")
+pub fn shopping_matrix_render_into(
+    use_case: u32,
+    max_price_usd: u32,
+    mut out: [u8],
+) -> u32 {
+    write_shopping_matrix_into(use_case, max_price_usd, mut out)
+}
+
+/// Exact byte length of the `HTWA` DOM command batch (stack-only, zero heap allocs).
+@budget(max_heap_allocs: 0)
+@export("shopping_matrix_frame_len")
+pub fn shopping_matrix_frame_len(use_case: u32, max_price_usd: u32) -> u32 {
+    let scratch: [u8; 512] = [0u8; 512]
+    write_shopping_matrix_into(use_case, max_price_usd, mut scratch)
+}
+
+/// Keep-alive entry anchor (trimmed cleanly by `heart seal-wasm --trim-alloc`).
+@budget(max_heap_allocs: 0)
+@export("shopping_matrix_root")
+pub fn root(flag: u32) -> u32 {
+    if flag == 0x4854_534Du32 {
+        let scratch: [u8; 512] = [0u8; 512]
+        let _ = shopping_matrix_render_into(USE_ALL_AROUND_2P, 350u32, mut scratch)
+        let _ = shopping_matrix_frame_len(USE_SOLO_4SEASON, 700u32)
+    }
+    0x4854_534Du32
+}
+
+test "Heart zero-alloc HTWA Shopping Matrix emits exact 8-op frames across all filters" {
+    let buf: [u8; 512] = [0u8; 512]
+    let n_2p = shopping_matrix_render_into(USE_ALL_AROUND_2P, 350u32, mut buf)
+    assert n_2p == shopping_matrix_frame_len(USE_ALL_AROUND_2P, 350u32)
+    assert n_2p > 120u32 && n_2p < 512u32
+    assert buf[0] == 0x48u8 && buf[1] == 0x54u8 && buf[2] == 0x57u8 && buf[3] == 0x41u8
+    assert buf[4] == 8u8 && buf[5] == 0u8
+
+    let n_solo = shopping_matrix_render_into(USE_SOLO_4SEASON, 700u32, mut buf)
+    let n_budget = shopping_matrix_render_into(USE_ALL_AROUND_2P, 120u32, mut buf)
+    let n_family = shopping_matrix_render_into(USE_FAMILY_CAR, 550u32, mut buf)
+    assert n_solo > 120u32 && n_budget > 120u32 && n_family > 120u32
+}

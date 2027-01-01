@@ -1,0 +1,12 @@
+/// Offline Deterministic Simulation Testing (DST) chaos twin for Heart Discovery,
+/// Hottub Ecosystem Quick Answers, Ecosystem-Primary Routing, and Multi-Turn
+/// Follow-Ups (`caps: []`, `heart test` / `blood test --engine vm`).
+Package {
+    name: "heart_ecosystem_answer_dst"
+    version: "0.1.0"
+    deps: [
+        Dep { name: "heart_discovery", caps: [] },
+    ]
+    caps: []
+    test_caps: []
+}

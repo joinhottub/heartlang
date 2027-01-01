@@ -1,0 +1,77 @@
+// SPDX-License-Identifier: Apache-2.0 OR MIT
+// Copyright 2026 Hottub, Inc.
+//
+// Offline Heart DST Chaos Twin (`caps: []`, `heart test` -> `--engine vm`) verifying
+// the full Hottub Ecosystem Quick Answer + Hottub Core v3 + L249 Ecosystem-Primary
+// Routing pipeline before production deployment:
+//   1. Virtual-time `race` over 380ms ecosystem fan-out (`std.tasks.Tasks.Deterministic`).
+//   2. OrganicOnly lens noninterference, `"dog tent"` suppression, and closed-world
+//      pet-shift abstention with `std.Tape` property-based shrinking.
+//   3. Ecosystem-Primary Routing (Hottub Core v3 primary on active verticals, Bedrock fallback
+//      on abstention/outage, Bedrock primary on non-ecosystem trivia) + zero 6h cache poisoning.
+
+namespace heart.sim.ecosystem_dst
+
+test "Heart DST 1: concurrent 380ms ecosystem fan-out races Heart local expert before budget cutoff" {
+    provide { std.tasks.Tasks.Deterministic } {
+        let fastest = race {
+            { std.tasks.sleep(std.time.millis(380))?; "budget_timeout" },
+            { std.tasks.sleep(std.time.millis(25))?; "shopping_by_hottub" },
+            { std.tasks.sleep(std.time.millis(2))?; "heart_local_expert" },
+        }
+        assert fastest == "heart_local_expert"
+    }
+}
+
+test "Heart DST 2: OrganicOnly lens noninterference and dog-tent suppression hold across Tape chaos" (seed: u64, mut random: std.Tape) {
+    let lens_id = random.pick(4u64).to_u32()
+    let base_rank = 4000u32 + random.pick(5500u64).to_u32()
+    let effort = 3000u32 + random.pick(6800u64).to_u32()
+    let parasite = random.pick(4000u64).to_u32()
+    let bid = 1u64 + random.pick(999_999u64)
+
+    // Paid bids MUST have zero effect on OrganicOnly lens scores!
+    let s_free = heart.discovery.admit_discovery_lens_score(lens_id, base_rank, effort, parasite, 10u32, 0u64)
+    let s_paid = heart.discovery.admit_discovery_lens_score(lens_id, base_rank, effort, parasite, 10u32, bid)
+    assert s_free == s_paid && s_free <= 10000u32
+
+    // Modifier distractors ("dog tent") ALWAYS stay crushed <= 1200 bps!
+    let s_dog = heart.discovery.admit_discovery_lens_score(
+        lens_id,
+        base_rank,
+        effort,
+        0u32,
+        heart.discovery.FLAG_MODIFIER_DISTRACTOR,
+        bid,
+    )
+    assert s_dog <= 1200u32
+    assert s_free > s_dog
+
+    // Pet shift bit (bit 1) ALWAYS forces closed-world abstention on tent queries!
+    assert heart.discovery.admit_discovery_route(1u32 | 2u32) == heart.discovery.DOMAIN_ABSTAIN
+    assert heart.discovery.admit_discovery_route(32u32) == heart.discovery.DOMAIN_HEART_LANGUAGE
+}
+
+test "Heart DST 3: Ecosystem-Primary Routing & Follow-Up grounding never poison 6h negative cache across outage storms" (seed: u64, mut random: std.Tape) {
+    let verticals = random.pick(5u64).to_u32()
+    let core_ok = random.pick(2u64) == 1u64
+    let core_primary = heart.discovery.admit_ecosystem_primary_route(verticals, core_ok)
+
+    if verticals == 0u32 {
+        assert !core_primary
+    } else if core_ok {
+        assert core_primary
+    } else {
+        assert !core_primary
+    }
+
+    let fresh = random.pick(2u64) == 1u64
+    let cited = random.pick(2u64) == 1u64
+    let abstained = random.pick(2u64) == 1u64
+    let admitted = heart.discovery.admit_followup_answer(fresh, cited, abstained)
+    if abstained || !cited || !fresh {
+        assert !admitted
+    } else {
+        assert admitted
+    }
+}
