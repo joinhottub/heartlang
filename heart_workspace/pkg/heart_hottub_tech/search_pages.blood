@@ -1,0 +1,671 @@
+// SPDX-License-Identifier: Apache-2.0 OR MIT
+// Copyright 2026 Hottub, Inc.
+//
+// Pure zero-allocation Heart implementations of `hottub.tech` Home (`/`),
+// SERP (`/?q=...`, `/search?q=...`, `?format=md`, `?format=json`), and
+// Suggest (`/suggest`, `/v1/suggest`) preserving the exact Hottub Thermae design.
+
+namespace heart.tech
+
+pub const HOME_MARKDOWN: str = "# Search by Hottub · hottub.tech\n\n> Search the web, verified local places, live news, events, and instant answers with no tracking — plus a free JSON API and MCP server for AI agents.\n\n## Search Endpoints\n\n- **Web UI:** `https://hottub.tech/?q=<query>` (scopes: `all`, `web`, `places`, `news`, `events`, `images`, `videos`, `hottub`)\n- **JSON Search API (`hottub.search.v1`):** `GET https://hottub.tech/v1?q=<query>&scope=all&limit=10`\n- **Markdown Results:** `GET https://hottub.tech/?q=<query>&format=md`\n- **MCP Server (Streamable HTTP):** `https://hottub.tech/mcp` (tool: `hottub_search`, keyless free tier)\n- **CLI:** `https://hottub.tech/cli` (`hottubtech search <query>` and `hottubtech mcp`)\n\n## Machine Discovery\n\n- [LLMs & Agents Guide](/llms.txt): `https://hottub.tech/llms.txt`\n- [Guide for AI Agents](/agents): `https://hottub.tech/agents`\n- [Developer Docs & Keys](/developers): `https://hottub.tech/developers`\n- [Pricing & Calculator](/pricing): `https://hottub.tech/pricing`\n- [HottubDotTechBot](/bot): `https://hottub.tech/bot`\n\n## Privacy & Neutrality\n\n- No account required; signed-out searches set no cookies and do not track users.\n- Sponsored results are always labelled and never alter organic ranking.\n- Frontend rendered by Heart (`caps: []`, zero heap allocs) on HottubWasm (`mod_wasm`).\n"
+
+@budget(max_heap_allocs: 0)
+pub fn parse_scope_code(buf: [u8], len: u64) -> u8 {
+    if len == 0u64 || slice_eq_ci_lit(buf, 0u64, len, "all") {
+        0u8
+    } else if slice_eq_ci_lit(buf, 0u64, len, "web") {
+        1u8
+    } else if slice_eq_ci_lit(buf, 0u64, len, "places") {
+        2u8
+    } else if slice_eq_ci_lit(buf, 0u64, len, "news") {
+        3u8
+    } else if slice_eq_ci_lit(buf, 0u64, len, "events") {
+        4u8
+    } else if slice_eq_ci_lit(buf, 0u64, len, "images") {
+        5u8
+    } else if slice_eq_ci_lit(buf, 0u64, len, "videos") {
+        6u8
+    } else if slice_eq_ci_lit(buf, 0u64, len, "hottub") {
+        7u8
+    } else if slice_eq_ci_lit(buf, 0u64, len, "docs") {
+        8u8
+    } else {
+        0u8
+    }
+}
+
+@budget(max_heap_allocs: 0)
+pub fn scope_key(code: u8) -> str {
+    if code == 1u8 {
+        "web"
+    } else if code == 2u8 {
+        "places"
+    } else if code == 3u8 {
+        "news"
+    } else if code == 4u8 {
+        "events"
+    } else if code == 5u8 {
+        "images"
+    } else if code == 6u8 {
+        "videos"
+    } else if code == 7u8 {
+        "hottub"
+    } else if code == 8u8 {
+        "docs"
+    } else {
+        "all"
+    }
+}
+
+@budget(max_heap_allocs: 0)
+pub fn scope_label(code: u8) -> str {
+    if code == 1u8 {
+        "Web"
+    } else if code == 2u8 {
+        "Places"
+    } else if code == 3u8 {
+        "News"
+    } else if code == 4u8 {
+        "Events"
+    } else if code == 5u8 {
+        "Images"
+    } else if code == 6u8 {
+        "Videos"
+    } else if code == 7u8 {
+        "Hottub"
+    } else if code == 8u8 {
+        "Docs"
+    } else {
+        "All"
+    }
+}
+
+@budget(max_heap_allocs: 0)
+pub fn parse_safe_code(buf: [u8], len: u64) -> u8 {
+    if slice_eq_ci_lit(buf, 0u64, len, "strict") {
+        1u8
+    } else if slice_eq_ci_lit(buf, 0u64, len, "off") {
+        2u8
+    } else {
+        0u8
+    }
+}
+
+@budget(max_heap_allocs: 0)
+pub fn w_scope_tab_item(
+    mut out: [u8],
+    mut w: heart.http.BufWriter,
+    tab_code: u8,
+    active_code: u8,
+    q_buf: [u8],
+    q_r: heart.http.SliceRange,
+    safe_code: u8,
+    nofollow: bool,
+) {
+    heart.http.w_lit(mut out, mut w, "<li><a href=\"/")
+    let has_param = false
+    if q_r.len > 0u64 {
+        heart.http.w_lit(mut out, mut w, "?q=")
+        w_qenc(mut out, mut w, q_buf, q_r.start, q_r.len)
+        has_param = true
+    }
+    if tab_code != 0u8 {
+        if has_param {
+            heart.http.w_lit(mut out, mut w, "&amp;scope=")
+        } else {
+            heart.http.w_lit(mut out, mut w, "?scope=")
+        }
+        heart.http.w_lit(mut out, mut w, scope_key(tab_code))
+        has_param = true
+    }
+    if safe_code == 1u8 {
+        if has_param {
+            heart.http.w_lit(mut out, mut w, "&amp;safe=strict")
+        } else {
+            heart.http.w_lit(mut out, mut w, "?safe=strict")
+        }
+    } else if safe_code == 2u8 {
+        if has_param {
+            heart.http.w_lit(mut out, mut w, "&amp;safe=off")
+        } else {
+            heart.http.w_lit(mut out, mut w, "?safe=off")
+        }
+    }
+    heart.http.w_byte(mut out, mut w, 0x22u8)
+    if nofollow {
+        heart.http.w_lit(mut out, mut w, " rel=\"nofollow\"")
+    }
+    if tab_code == active_code {
+        heart.http.w_lit(mut out, mut w, " aria-current=\"page\"")
+    }
+    heart.http.w_byte(mut out, mut w, 0x3eu8)
+    heart.http.w_lit(mut out, mut w, scope_label(tab_code))
+    heart.http.w_lit(mut out, mut w, "</a></li>")
+}
+
+@budget(max_heap_allocs: 0)
+pub fn w_search_tabs(
+    mut out: [u8],
+    mut w: heart.http.BufWriter,
+    active_code: u8,
+    q_buf: [u8],
+    q_r: heart.http.SliceRange,
+    safe_code: u8,
+    is_home: bool,
+) {
+    let nofollow = !is_home
+    heart.http.w_lit(mut out, mut w, "<nav aria-label=\"Search in\"><ul class=\"tabs")
+    if is_home {
+        heart.http.w_lit(mut out, mut w, " tabs-home")
+    }
+    heart.http.w_lit(mut out, mut w, "\">")
+    w_scope_tab_item(mut out, mut w, 0u8, active_code, q_buf, q_r, safe_code, nofollow)
+    w_scope_tab_item(mut out, mut w, 1u8, active_code, q_buf, q_r, safe_code, nofollow)
+    w_scope_tab_item(mut out, mut w, 2u8, active_code, q_buf, q_r, safe_code, nofollow)
+    // Always-visible Maps tab right beside Places (`maps.hottub.tech`)
+    heart.http.w_lit(mut out, mut w, "<li><a href=\"https://maps.hottub.tech/")
+    if q_r.len > 0u64 {
+        heart.http.w_lit(mut out, mut w, "?q=")
+        w_qenc(mut out, mut w, q_buf, q_r.start, q_r.len)
+    }
+    if nofollow {
+        heart.http.w_lit(mut out, mut w, "\" rel=\"noopener nofollow\">Maps</a></li>")
+    } else {
+        heart.http.w_lit(mut out, mut w, "\" rel=\"noopener\">Maps</a></li>")
+    }
+    w_scope_tab_item(mut out, mut w, 3u8, active_code, q_buf, q_r, safe_code, nofollow)
+    w_scope_tab_item(mut out, mut w, 4u8, active_code, q_buf, q_r, safe_code, nofollow)
+    w_scope_tab_item(mut out, mut w, 5u8, active_code, q_buf, q_r, safe_code, nofollow)
+    w_scope_tab_item(mut out, mut w, 6u8, active_code, q_buf, q_r, safe_code, nofollow)
+    w_scope_tab_item(mut out, mut w, 7u8, active_code, q_buf, q_r, safe_code, nofollow)
+    heart.http.w_lit(mut out, mut w, "</ul></nav>")
+}
+
+/// Render `GET /` Home page (exact `hottub.tech` Hottub Thermae design).
+@budget(max_heap_allocs: 0)
+pub fn render_home_page(
+    mut out: [u8],
+    scope_code: u8,
+    safe_code: u8,
+    want_md: bool,
+) -> i32 {
+    if want_md {
+        let w = heart.http.begin_htrs_frame(mut out, 200u16, 3u16, "text/markdown; charset=utf-8")
+        heart.http.w_header_lit(mut out, mut w, "Cache-Control", "public, max-age=300")
+        heart.http.w_header_lit(mut out, mut w, "X-Content-Type-Options", "nosniff")
+        heart.http.w_header_lit(mut out, mut w, "X-Powered-By", HEART_TECH_POWERED_BY)
+        let bs = w.pos
+        heart.http.w_lit(mut out, mut w, HOME_MARKDOWN)
+        return heart.http.finish_htrs_frame(mut out, w, bs)
+    }
+
+    let (w, bs) = begin_tech_html(mut out, 200u16, "public, max-age=120")
+    heart.http.w_lit(mut out, mut w, "<!doctype html><html lang=\"en\"><head><meta charset=\"utf-8\">")
+    heart.http.w_lit(mut out, mut w, "<meta name=\"viewport\" content=\"width=device-width,initial-scale=1,viewport-fit=cover\">")
+    heart.http.w_lit(mut out, mut w, "<title>Search by Hottub · hottub.tech</title>")
+    heart.http.w_lit(mut out, mut w, "<meta name=\"description\" content=\"Search the web, verified local places, live news, events, and instant answers with no tracking — plus a free JSON API and MCP server for AI agents.\">")
+    heart.http.w_lit(mut out, mut w, "<meta name=\"robots\" content=\"index,follow,max-snippet:-1,max-image-preview:large,max-video-preview:-1\">")
+    heart.http.w_lit(mut out, mut w, "<meta name=\"referrer\" content=\"no-referrer\"><meta name=\"color-scheme\" content=\"light dark\">")
+    heart.http.w_lit(mut out, mut w, "<meta name=\"theme-color\" content=\"#f7f9fa\" media=\"(prefers-color-scheme: light)\">")
+    heart.http.w_lit(mut out, mut w, "<meta name=\"theme-color\" content=\"#111517\" media=\"(prefers-color-scheme: dark)\">")
+    heart.http.w_lit(mut out, mut w, "<link rel=\"canonical\" href=\"https://hottub.tech/\">")
+    heart.http.w_lit(mut out, mut w, "<link rel=\"preload\" href=\"/fonts/thermae-latin-282cc5fbf4.woff2\" as=\"font\" type=\"font/woff2\" crossorigin>")
+    heart.http.w_lit(mut out, mut w, "<link rel=\"icon\" type=\"image/svg+xml\" href=\"/favicon.svg\" sizes=\"any\">")
+    heart.http.w_lit(mut out, mut w, "<link rel=\"search\" type=\"application/opensearchdescription+xml\" title=\"Search by Hottub · hottub.tech\" href=\"/opensearch.xml\">")
+    heart.http.w_lit(mut out, mut w, "<link rel=\"alternate\" type=\"text/markdown\" title=\"Search by Hottub (Markdown)\" href=\"/?format=md\">")
+    heart.http.w_lit(mut out, mut w, "<link rel=\"alternate\" type=\"text/plain\" title=\"LLMs and AI Agents Guide\" href=\"/llms.txt\">")
+    heart.http.w_lit(mut out, mut w, "<link rel=\"help\" title=\"Guide for AI Agents\" href=\"/agents\">")
+    heart.http.w_lit(mut out, mut w, "<link rel=\"stylesheet\" href=\"/assets/home.css\"></head><body>")
+
+    // Top account bar
+    heart.http.w_lit(mut out, mut w, "<nav class=\"top\" aria-label=\"Account\"><a class=\"acct\" id=\"acct\" href=\"/account/sign-in?next=%2F\">")
+    heart.http.w_lit(mut out, mut w, USER_ICON_SVG)
+    heart.http.w_lit(mut out, mut w, "<span>Sign in</span></a></nav>")
+
+    // Centered Home hero
+    heart.http.w_lit(mut out, mut w, "<main class=\"home\"><h1 class=\"brand\"><span class=\"vh\">Search by Hottub · hottub.tech</span>")
+    heart.http.w_lit(mut out, mut w, "<span class=\"mark\" aria-hidden=\"true\">")
+    heart.http.w_lit(mut out, mut w, MARK_GLASS_INLINE)
+    heart.http.w_lit(mut out, mut w, "<span>hottub.tech</span></span><span class=\"sub\" aria-hidden=\"true\">Search by Hottub</span></h1>")
+
+    // 6-stripe rainbow-glass search form (WebMCP declarative attributes)
+    heart.http.w_lit(mut out, mut w, "<form action=\"/\" method=\"get\" role=\"search\" id=\"hf\" toolname=\"hottub_search\" tooldescription=\"Search the web, verified local places, live news, events, and instant answers on Search by Hottub (hottub.tech)\">")
+    heart.http.w_lit(mut out, mut w, "<label class=\"vh\" for=\"q\">Search</label>")
+    heart.http.w_lit(mut out, mut w, "<input id=\"q\" name=\"q\" type=\"search\" autocomplete=\"off\" autocapitalize=\"none\" spellcheck=\"false\" maxlength=\"256\" autofocus required placeholder=\"Search the web and places\">")
+    if scope_code != 0u8 {
+        heart.http.w_lit(mut out, mut w, "<input type=\"hidden\" name=\"scope\" value=\"")
+        heart.http.w_lit(mut out, mut w, scope_key(scope_code))
+        heart.http.w_lit(mut out, mut w, "\">")
+    }
+    if safe_code == 1u8 {
+        heart.http.w_lit(mut out, mut w, "<input type=\"hidden\" name=\"safe\" value=\"strict\">")
+    } else if safe_code == 2u8 {
+        heart.http.w_lit(mut out, mut w, "<input type=\"hidden\" name=\"safe\" value=\"off\">")
+    }
+    heart.http.w_lit(mut out, mut w, "<button type=\"submit\" aria-label=\"Search\">")
+    heart.http.w_lit(mut out, mut w, SEARCH_ICON_SVG)
+    heart.http.w_lit(mut out, mut w, "</button></form>")
+
+    let empty_q: [u8; 4] = [0u8; 4]
+    let empty_r = heart.http.SliceRange { start: 0u64, len: 0u64 }
+    w_search_tabs(mut out, mut w, scope_code, empty_q, empty_r, safe_code, true)
+
+    heart.http.w_lit(mut out, mut w, "<button class=\"lucky\" form=\"hf\" type=\"submit\" name=\"lucky\" value=\"1\">I’m feeling spicy</button>")
+    heart.http.w_lit(mut out, mut w, "</main>")
+    heart.http.w_lit(mut out, mut w, TECH_FOOTER)
+    heart.http.w_lit(mut out, mut w, "</body></html>")
+    heart.http.finish_htrs_frame(mut out, w, bs)
+}
+
+/// Render one organic `<article class="r">` SERP card using exact `search-results.css` markup.
+@budget(max_heap_allocs: 0)
+pub fn w_organic_card(
+    mut out: [u8],
+    mut w: heart.http.BufWriter,
+    title_buf: [u8],
+    title_len: u64,
+    url_buf: [u8],
+    url_len: u64,
+    snip_buf: [u8],
+    snip_len: u64,
+    vkind_buf: [u8],
+    vkind_len: u64,
+    vqual_bps: u32,
+) {
+    // Lean 4 fail-closed hyperlink scheme guard (`https://`, `http://`, `surf://`, relative `/`).
+    let scheme = classify_url_scheme(url_buf, 0u64, url_len)
+    if !admit_tech_url_scheme_code(scheme) {
+        return
+    }
+    let host = extract_host_range(url_buf, 0u64, url_len)
+    let hue = host_tile_hue(url_buf, host)
+    let mono = host_monogram(url_buf, host)
+    let clean_qual = admit_tech_organic_isolation(vqual_bps, 0u64)
+
+    heart.http.w_lit(mut out, mut w, "<article class=\"r\"><div class=\"u\"><span class=\"fav m")
+    heart.http.w_u32_dec(mut out, mut w, hue)
+    heart.http.w_lit(mut out, mut w, "\" aria-hidden=\"true\">")
+    heart.http.w_byte(mut out, mut w, mono)
+    heart.http.w_lit(mut out, mut w, "</span><div class=\"uu\"><span class=\"s\">")
+    if host.len > 0u64 {
+        heart.http.w_xml_escaped(mut out, mut w, url_buf, host.start, host.len)
+    } else {
+        heart.http.w_lit(mut out, mut w, "hottub.tech")
+    }
+    heart.http.w_lit(mut out, mut w, "</span><span class=\"c\">")
+    heart.http.w_xml_escaped(mut out, mut w, url_buf, 0u64, url_len)
+    if vkind_len > 0u64 {
+        heart.http.w_lit(mut out, mut w, " · <b>")
+        heart.http.w_xml_escaped(mut out, mut w, vkind_buf, 0u64, vkind_len)
+        heart.http.w_lit(mut out, mut w, "</b>")
+    }
+    if clean_qual >= 7500u32 {
+        heart.http.w_lit(mut out, mut w, " · <span class=\"vf\">Verified primary</span>")
+    }
+    heart.http.w_lit(mut out, mut w, "</span></div></div><h2><a href=\"")
+    heart.http.w_xml_escaped(mut out, mut w, url_buf, 0u64, url_len)
+    heart.http.w_lit(mut out, mut w, "\" rel=\"noopener noreferrer\">")
+    if title_len > 0u64 {
+        heart.http.w_xml_escaped(mut out, mut w, title_buf, 0u64, title_len)
+    } else {
+        heart.http.w_xml_escaped(mut out, mut w, url_buf, 0u64, url_len)
+    }
+    heart.http.w_lit(mut out, mut w, "</a></h2>")
+    if snip_len > 0u64 {
+        heart.http.w_lit(mut out, mut w, "<p class=\"sn\">")
+        heart.http.w_xml_escaped(mut out, mut w, snip_buf, 0u64, snip_len)
+        heart.http.w_lit(mut out, mut w, "</p>")
+    }
+    heart.http.w_lit(mut out, mut w, "</article>")
+}
+
+pub struct FixtureCard {
+    pub title: str,
+    pub url: str,
+    pub snippet: str,
+    pub vkind: str,
+    pub vqual_bps: u32,
+}
+
+/// Emit a static fixture organic card when running offline without an upstream search JSON body.
+@budget(max_heap_allocs: 0)
+pub fn w_fixture_card(mut out: [u8], mut w: heart.http.BufWriter, card: FixtureCard) {
+    let tb: [u8; 160] = [0u8; 160]
+    let ub: [u8; 256] = [0u8; 256]
+    let sb: [u8; 320] = [0u8; 320]
+    let kb: [u8; 32] = [0u8; 32]
+    let tl = heart.http.copy_lit_to_buf(card.title, mut tb)
+    let ul = heart.http.copy_lit_to_buf(card.url, mut ub)
+    let sl = heart.http.copy_lit_to_buf(card.snippet, mut sb)
+    let kl = heart.http.copy_lit_to_buf(card.vkind, mut kb)
+    w_organic_card(mut out, mut w, tb, tl, ub, ul, sb, sl, kb, kl, card.vqual_bps)
+}
+
+/// Stream `"results": [...]` objects from `req[body]` into `<article class="r">` cards.
+/// Returns the number of organic results rendered (`0` if `body` had no JSON results).
+@budget(max_heap_allocs: 0)
+pub fn render_live_json_results_html(
+    req: [u8],
+    body: heart.http.SliceRange,
+    mut out: [u8],
+    mut w: heart.http.BufWriter,
+) -> u32 {
+    if body.len < 2u64 {
+        return 0u32
+    }
+    let (has_res, arr) = json_find_obj_field(req, body, "results")
+    if !has_res || arr.len < 2u64 || req[arr.start] != 0x5bu8 {
+        return 0u32
+    }
+    let end = arr.start + arr.len - 1u64
+    let p = arr.start + 1u64
+    let count: u32 = 0u32
+    let title_buf: [u8; 192] = [0u8; 192]
+    let url_buf: [u8; 320] = [0u8; 320]
+    let snip_buf: [u8; 384] = [0u8; 384]
+    let kind_buf: [u8; 32] = [0u8; 32]
+
+    while p < end && count < 15u32 {
+        p = json_skip_ws(req, p, end)
+        if p >= end {
+            break
+        }
+        if req[p] == 0x2cu8 {
+            p += 1u64
+            continue
+        }
+        if req[p] != 0x7bu8 {
+            break
+        }
+        let obj_end = json_skip_value(req, p, end)
+        let obj_r = heart.http.SliceRange { start: p, len: obj_end - p }
+
+        let (ht, tv) = json_find_obj_field(req, obj_r, "title")
+        let (hu, uv) = json_find_obj_field(req, obj_r, "url")
+        let (hs, sv) = json_find_obj_field(req, obj_r, "snippet")
+        let (hk, kv) = json_find_obj_field(req, obj_r, "vertical_kind")
+        let (hq, qv) = json_find_obj_field(req, obj_r, "vertical_quality_bps")
+
+        let tlen = if ht { json_unescape_into(req, tv, mut title_buf) } else { 0u64 }
+        let ulen = if hu { json_unescape_into(req, uv, mut url_buf) } else { 0u64 }
+        let slen = if hs { json_unescape_into(req, sv, mut snip_buf) } else { 0u64 }
+        let klen = if hk { json_unescape_into(req, kv, mut kind_buf) } else { 0u64 }
+        let qbps: u32 = if hq && qv.len > 0u64 && qv.len <= 10u64 {
+            let num_buf: [u8; 10] = [0u8; 10]
+            let ni: u64 = 0u64
+            while ni < qv.len {
+                num_buf[ni] = req[qv.start + ni]
+                ni += 1u64
+            }
+            let (ok_n, v_n) = heart.http.parse_u32_buf(num_buf, qv.len)
+            if ok_n { v_n } else { 0u32 }
+        } else {
+            0u32
+        }
+
+        if ulen > 0u64 {
+            w_organic_card(
+                mut out, mut w,
+                title_buf, tlen,
+                url_buf, ulen,
+                snip_buf, slen,
+                kind_buf, klen,
+                qbps,
+            )
+            count += 1u32
+        }
+        p = obj_end
+    }
+    count
+}
+
+/// Render `GET /?q=...` or `GET /search?q=...` (`fmt_code`: `0=html`, `1=md`, `2=json`).
+@budget(max_heap_allocs: 0)
+pub fn render_serp_page(
+    req: [u8],
+    body: heart.http.SliceRange,
+    mut out: [u8],
+    q_buf: [u8],
+    q_r: heart.http.SliceRange,
+    scope_code: u8,
+    safe_code: u8,
+    fmt_code: u8,
+) -> i32 {
+    if fmt_code == 2u8 {
+        let w = heart.http.begin_htrs_frame(mut out, 200u16, 3u16, "application/json; charset=utf-8")
+        heart.http.w_header_lit(mut out, mut w, "Cache-Control", "no-store")
+        heart.http.w_header_lit(mut out, mut w, "X-Content-Type-Options", "nosniff")
+        heart.http.w_header_lit(mut out, mut w, "X-Powered-By", HEART_TECH_POWERED_BY)
+        let bs = w.pos
+        if body.len >= 2u64 && req[body.start] == 0x7bu8 {
+            heart.http.w_slice(mut out, mut w, req, body.start, body.len)
+        } else {
+            heart.http.w_lit(mut out, mut w, "{\"schema\":\"hottub.search.v1\",\"runtime\":\"heart-mod-wasm\",\"query\":\"")
+            heart.http.w_json_escaped(mut out, mut w, q_buf, q_r.start, q_r.len)
+            heart.http.w_lit(mut out, mut w, "\",\"scope\":\"")
+            heart.http.w_lit(mut out, mut w, scope_key(scope_code))
+            heart.http.w_lit(mut out, mut w, "\",\"mode\":\"side_by_side_fixture\",\"results\":[{\"title\":\"Search by Hottub · hottub.tech\",\"url\":\"https://hottub.tech/developers\",\"snippet\":\"Fast, private web search and verified local places with a JSON API (/v1) and MCP server (/mcp).\",\"vertical_kind\":\"technical_docs\",\"vertical_quality_bps\":9200},{\"title\":\"Heart Language — Capability-typed systems & WebAssembly verified by Lean 4\",\"url\":\"https://heart.hottub.tech/\",\"snippet\":\"Open-source MIT fork of Blood paired with Lean 4.35.0 proofs, deterministic PPQN=960 music, and zero-alloc HottubHTTP mod_wasm.\",\"vertical_kind\":\"technical_docs\",\"vertical_quality_bps\":9400}]}\n")
+        }
+        return heart.http.finish_htrs_frame(mut out, w, bs)
+    }
+
+    if fmt_code == 1u8 {
+        let w = heart.http.begin_htrs_frame(mut out, 200u16, 3u16, "text/markdown; charset=utf-8")
+        heart.http.w_header_lit(mut out, mut w, "Cache-Control", "no-store")
+        heart.http.w_header_lit(mut out, mut w, "X-Content-Type-Options", "nosniff")
+        heart.http.w_header_lit(mut out, mut w, "X-Powered-By", HEART_TECH_POWERED_BY)
+        let bs = w.pos
+        heart.http.w_lit(mut out, mut w, "# ")
+        heart.http.w_slice(mut out, mut w, q_buf, q_r.start, q_r.len)
+        heart.http.w_lit(mut out, mut w, " – Search by Hottub\n\nScope: `")
+        heart.http.w_lit(mut out, mut w, scope_key(scope_code))
+        heart.http.w_lit(mut out, mut w, "` · Rendered by Heart (`HottubHTTP mod_wasm`)\n\n")
+        heart.http.w_lit(mut out, mut w, "1. [Search by Hottub Developers](https://hottub.tech/developers)\n")
+        heart.http.w_lit(mut out, mut w, "2. [Heart Language · heart.hottub.tech](https://heart.hottub.tech/)\n")
+        heart.http.w_lit(mut out, mut w, "3. [Webmasters by Hottub](https://webmasters.hottub.tech/)\n")
+        return heart.http.finish_htrs_frame(mut out, w, bs)
+    }
+
+    let (w, bs) = begin_tech_html(mut out, 200u16, "no-store")
+    heart.http.w_lit(mut out, mut w, "<!doctype html><html lang=\"en\"><head><meta charset=\"utf-8\">")
+    heart.http.w_lit(mut out, mut w, "<meta name=\"viewport\" content=\"width=device-width,initial-scale=1,viewport-fit=cover\">")
+    heart.http.w_lit(mut out, mut w, "<title>")
+    heart.http.w_xml_escaped(mut out, mut w, q_buf, q_r.start, q_r.len)
+    if scope_code != 0u8 && scope_code != 1u8 && scope_code != 7u8 {
+        heart.http.w_lit(mut out, mut w, " · ")
+        heart.http.w_lit(mut out, mut w, scope_label(scope_code))
+    }
+    heart.http.w_lit(mut out, mut w, " · Search by Hottub</title>")
+    heart.http.w_lit(mut out, mut w, "<meta name=\"description\" content=\"Search results on Search by Hottub — fast, private web search with no tracking.\">")
+    heart.http.w_lit(mut out, mut w, "<meta name=\"robots\" content=\"noindex,follow\"><meta name=\"referrer\" content=\"no-referrer\">")
+    heart.http.w_lit(mut out, mut w, "<meta name=\"color-scheme\" content=\"light dark\">")
+    heart.http.w_lit(mut out, mut w, "<meta name=\"theme-color\" content=\"#f7f9fa\" media=\"(prefers-color-scheme: light)\">")
+    heart.http.w_lit(mut out, mut w, "<meta name=\"theme-color\" content=\"#111517\" media=\"(prefers-color-scheme: dark)\">")
+    heart.http.w_lit(mut out, mut w, "<link rel=\"canonical\" href=\"https://hottub.tech/\">")
+    heart.http.w_lit(mut out, mut w, "<link rel=\"preload\" href=\"/fonts/thermae-latin-282cc5fbf4.woff2\" as=\"font\" type=\"font/woff2\" crossorigin>")
+    heart.http.w_lit(mut out, mut w, "<link rel=\"icon\" type=\"image/svg+xml\" href=\"/favicon.svg\" sizes=\"any\">")
+    heart.http.w_lit(mut out, mut w, "<link rel=\"stylesheet\" href=\"/assets/results.css\"></head><body>")
+
+    // Exact sticky `.bar` header from `search-results.css`
+    heart.http.w_lit(mut out, mut w, "<header class=\"bar\"><a class=\"mark\" href=\"/\" aria-label=\"hottub.tech, Search by Hottub\">")
+    heart.http.w_lit(mut out, mut w, MARK_GLASS_INLINE)
+    heart.http.w_lit(mut out, mut w, "<span>hottub.tech</span></a>")
+    heart.http.w_lit(mut out, mut w, "<form action=\"/\" method=\"get\" role=\"search\"><label class=\"vh\" for=\"q\">Search</label>")
+    heart.http.w_lit(mut out, mut w, "<input id=\"q\" name=\"q\" type=\"search\" autocomplete=\"off\" autocapitalize=\"none\" spellcheck=\"false\" maxlength=\"256\" value=\"")
+    heart.http.w_xml_escaped(mut out, mut w, q_buf, q_r.start, q_r.len)
+    heart.http.w_lit(mut out, mut w, "\">")
+    if scope_code != 0u8 {
+        heart.http.w_lit(mut out, mut w, "<input type=\"hidden\" name=\"scope\" value=\"")
+        heart.http.w_lit(mut out, mut w, scope_key(scope_code))
+        heart.http.w_lit(mut out, mut w, "\">")
+    }
+    if safe_code == 1u8 {
+        heart.http.w_lit(mut out, mut w, "<input type=\"hidden\" name=\"safe\" value=\"strict\">")
+    } else if safe_code == 2u8 {
+        heart.http.w_lit(mut out, mut w, "<input type=\"hidden\" name=\"safe\" value=\"off\">")
+    }
+    heart.http.w_lit(mut out, mut w, "<button type=\"submit\" aria-label=\"Search\">")
+    heart.http.w_lit(mut out, mut w, SEARCH_ICON_SVG)
+    heart.http.w_lit(mut out, mut w, "</button></form><a class=\"acct\" id=\"acct\" href=\"/account/sign-in?next=%2F\" rel=\"nofollow\">")
+    heart.http.w_lit(mut out, mut w, USER_ICON_SVG)
+    heart.http.w_lit(mut out, mut w, "<span>Sign in</span></a></header>")
+
+    // Scope tabs bar with rainbow underline under `aria-current="page"`
+    w_search_tabs(mut out, mut w, scope_code, q_buf, q_r, safe_code, false)
+
+    // Results column
+    heart.http.w_lit(mut out, mut w, "<main class=\"results\"><div class=\"col\">")
+    let live_count = render_live_json_results_html(req, body, mut out, mut w)
+    if live_count == 0u32 {
+        // Offline / side-by-side deterministic fixture results when Layer-0 backend bridge is unset
+        w_fixture_card(mut out, mut w, FixtureCard {
+            title: "Search by Hottub — Developers, JSON API (/v1) & MCP Server",
+            url: "https://hottub.tech/developers",
+            snippet: "Query the web, verified local places, live news, and events via GET /v1 or Streamable HTTP MCP (/mcp). First 2,500 calls/month free, no tracking.",
+            vkind: "technical_docs",
+            vqual_bps: 9400u32,
+        })
+        w_fixture_card(mut out, mut w, FixtureCard {
+            title: "Heart Language — Capability-Typed Systems & WebAssembly Verified by Lean 4",
+            url: "https://heart.hottub.tech/",
+            snippet: "Open-source MIT fork of Blood with zero-allocation HottubHTTP mod_wasm handlers, deterministic PPQN=960 music, and Lean 4.35.0 proofs.",
+            vkind: "technical_docs",
+            vqual_bps: 9500u32,
+        })
+        w_fixture_card(mut out, mut w, FixtureCard {
+            title: "HottubDotTechBot — Crawler Identity & RFC 9421 Web Bot Auth",
+            url: "https://hottub.tech/bot",
+            snippet: "Reads robots.txt first, never trains AI models, and signs crawl requests with Ed25519 HTTP Message Signatures.",
+            vkind: "technical_docs",
+            vqual_bps: 9000u32,
+        })
+        w_fixture_card(mut out, mut w, FixtureCard {
+            title: "Webmasters by Hottub — Verify Domains & Inspect Indexing",
+            url: "https://webmasters.hottub.tech/",
+            snippet: "Claim your domain, submit XML sitemaps, and inspect how pages appear in Search by Hottub with zero visitor tracking.",
+            vkind: "civic_primary",
+            vqual_bps: 8800u32,
+        })
+        heart.http.w_lit(mut out, mut w, "<p class=\"note\">Side-by-side preview mode (set <code>HOTTUB_TECH_SEARCH_API</code> on the Layer-0 host to stream live <code>hottub-search</code> JSON results through Heart).</p>")
+    }
+
+    // SafeSearch strip
+    heart.http.w_lit(mut out, mut w, "<p class=\"safe note\">SafeSearch: ")
+    if safe_code == 1u8 {
+        heart.http.w_lit(mut out, mut w, "<b>Strict</b> · <a href=\"/?q=")
+        w_qenc(mut out, mut w, q_buf, q_r.start, q_r.len)
+        heart.http.w_lit(mut out, mut w, "\" rel=\"nofollow\">Moderate</a> · <a href=\"/?q=")
+        w_qenc(mut out, mut w, q_buf, q_r.start, q_r.len)
+        heart.http.w_lit(mut out, mut w, "&amp;safe=off\" rel=\"nofollow\">Off</a>")
+    } else if safe_code == 2u8 {
+        heart.http.w_lit(mut out, mut w, "<a href=\"/?q=")
+        w_qenc(mut out, mut w, q_buf, q_r.start, q_r.len)
+        heart.http.w_lit(mut out, mut w, "&amp;safe=strict\" rel=\"nofollow\">Strict</a> · <a href=\"/?q=")
+        w_qenc(mut out, mut w, q_buf, q_r.start, q_r.len)
+        heart.http.w_lit(mut out, mut w, "\" rel=\"nofollow\">Moderate</a> · <b>Off</b>")
+    } else {
+        heart.http.w_lit(mut out, mut w, "<a href=\"/?q=")
+        w_qenc(mut out, mut w, q_buf, q_r.start, q_r.len)
+        heart.http.w_lit(mut out, mut w, "&amp;safe=strict\" rel=\"nofollow\">Strict</a> · <b>Moderate</b> · <a href=\"/?q=")
+        w_qenc(mut out, mut w, q_buf, q_r.start, q_r.len)
+        heart.http.w_lit(mut out, mut w, "&amp;safe=off\" rel=\"nofollow\">Off</a>")
+    }
+    heart.http.w_lit(mut out, mut w, "</p>")
+
+    // Agent links (`JSON`, `Markdown`, `Guide`)
+    heart.http.w_lit(mut out, mut w, "<p class=\"note agents\">For agents: <a href=\"/?q=")
+    w_qenc(mut out, mut w, q_buf, q_r.start, q_r.len)
+    if scope_code != 0u8 {
+        heart.http.w_lit(mut out, mut w, "&amp;scope=")
+        heart.http.w_lit(mut out, mut w, scope_key(scope_code))
+    }
+    heart.http.w_lit(mut out, mut w, "&amp;format=json\" rel=\"alternate nofollow\" type=\"application/json\">JSON</a> · <a href=\"/?q=")
+    w_qenc(mut out, mut w, q_buf, q_r.start, q_r.len)
+    if scope_code != 0u8 {
+        heart.http.w_lit(mut out, mut w, "&amp;scope=")
+        heart.http.w_lit(mut out, mut w, scope_key(scope_code))
+    }
+    heart.http.w_lit(mut out, mut w, "&amp;format=md\" rel=\"alternate nofollow\" type=\"text/markdown\">Markdown</a> · <a href=\"/agents\">Agent guide</a></p>")
+    heart.http.w_lit(mut out, mut w, "</div></main>")
+    heart.http.w_lit(mut out, mut w, TECH_FOOTER)
+    heart.http.w_lit(mut out, mut w, "</body></html>")
+    heart.http.finish_htrs_frame(mut out, w, bs)
+}
+
+@budget(max_heap_allocs: 0)
+pub fn w_suggest_if_match(
+    mut out: [u8],
+    mut w: heart.http.BufWriter,
+    q_buf: [u8],
+    q_r: heart.http.SliceRange,
+    cand: str,
+    emitted: u32,
+) -> u32 {
+    let clen = std.text.len(cand)
+    let matches = if q_r.len == 0u64 {
+        true
+    } else if clen < q_r.len {
+        false
+    } else {
+        let ok = true
+        let i: u64 = 0u64
+        while i < q_r.len {
+            if ascii_lower(std.text.byte(cand, i)) != ascii_lower(q_buf[q_r.start + i]) {
+                ok = false
+                break
+            }
+            i += 1u64
+        }
+        ok
+    }
+    if matches {
+        if emitted > 0u32 {
+            heart.http.w_byte(mut out, mut w, 0x2cu8)
+        }
+        heart.http.w_byte(mut out, mut w, 0x22u8)
+        heart.http.w_lit(mut out, mut w, cand)
+        heart.http.w_byte(mut out, mut w, 0x22u8)
+        emitted + 1u32
+    } else {
+        emitted
+    }
+}
+
+/// Render `GET /suggest` and `GET /v1/suggest` OpenSearch JSON autocomplete.
+@budget(max_heap_allocs: 0)
+pub fn render_suggest_json(
+    req: [u8],
+    body: heart.http.SliceRange,
+    mut out: [u8],
+    q_buf: [u8],
+    q_r: heart.http.SliceRange,
+) -> i32 {
+    let w = heart.http.begin_htrs_frame(mut out, 200u16, 3u16, "application/json; charset=utf-8")
+    heart.http.w_header_lit(mut out, mut w, "Cache-Control", "public, max-age=60")
+    heart.http.w_header_lit(mut out, mut w, "X-Content-Type-Options", "nosniff")
+    heart.http.w_header_lit(mut out, mut w, "X-Powered-By", HEART_TECH_POWERED_BY)
+    let bs = w.pos
+    if body.len >= 2u64 && (req[body.start] == 0x5bu8 || req[body.start] == 0x7bu8) {
+        heart.http.w_slice(mut out, mut w, req, body.start, body.len)
+        return heart.http.finish_htrs_frame(mut out, w, bs)
+    }
+    heart.http.w_lit(mut out, mut w, "[\"")
+    heart.http.w_json_escaped(mut out, mut w, q_buf, q_r.start, q_r.len)
+    heart.http.w_lit(mut out, mut w, "\",[")
+    let n: u32 = 0u32
+    n = w_suggest_if_match(mut out, mut w, q_buf, q_r, "heart language", n)
+    n = w_suggest_if_match(mut out, mut w, q_buf, q_r, "hottub search api", n)
+    n = w_suggest_if_match(mut out, mut w, q_buf, q_r, "hottub mcp server", n)
+    n = w_suggest_if_match(mut out, mut w, q_buf, q_r, "coffee in spokane wa", n)
+    n = w_suggest_if_match(mut out, mut w, q_buf, q_r, "rust webassembly", n)
+    n = w_suggest_if_match(mut out, mut w, q_buf, q_r, "lean 4 formal verification", n)
+    n = w_suggest_if_match(mut out, mut w, q_buf, q_r, "spokane weather", n)
+    n = w_suggest_if_match(mut out, mut w, q_buf, q_r, "rfc 9421 web bot auth", n)
+    if n == 0u32 && q_r.len > 0u64 {
+        heart.http.w_byte(mut out, mut w, 0x22u8)
+        heart.http.w_json_escaped(mut out, mut w, q_buf, q_r.start, q_r.len)
+        heart.http.w_lit(mut out, mut w, " documentation\"")
+    }
+    heart.http.w_lit(mut out, mut w, "]]\n")
+    heart.http.finish_htrs_frame(mut out, w, bs)
+}

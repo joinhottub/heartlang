@@ -4,6 +4,7 @@ members = [
     "crates/heart-verified",
     "crates/heart-harmonic-verified",
     "crates/heart-audio-verified",
+    "crates/heart-tech-verified",
     "crates/heart-core",
     "crates/heart-cli",
     "crates/heart-pack",

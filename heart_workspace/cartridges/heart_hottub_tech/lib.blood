@@ -1,0 +1,36 @@
+// SPDX-License-Identifier: Apache-2.0 OR MIT
+// Copyright 2026 Hottub, Inc.
+//
+// Zero-allocation freestanding Heart `wasm32` `HottubHTTP` `mod_wasm` cartridge for
+// `https://hottub.tech`. Built via `heart build-wasm` (`BLOOD_CPU=-mno-simd128
+// --wasm-stack-size 65536 --opt z`) and sealed via `heart seal-wasm --profile http-ssr`
+// (`--max-pages 32 --io-slab 131072 --io-export hottub_http_io_ptr --io-cap-export hottub_http_io_cap --trim-alloc --opt`).
+
+namespace heart.cartridge.hottub_tech
+
+@export("hottub_http_abi_version")
+pub fn hottub_http_abi_version() -> i32 {
+    heart.http.ABI_VERSION
+}
+
+@export("hottub_http_handle")
+pub fn hottub_http_handle(req: [u8], mut out: [u8]) -> i32 {
+    heart.tech.handle_hottub_tech_v1(req, mut out)
+}
+
+/// Keep-alive entry anchor for `heart build-wasm` (`--emit cdylib --target wasm32-unknown-unknown`).
+/// Stripped cleanly during `heart seal-wasm --profile http-ssr`.
+@export("hottub_http_root")
+pub fn root(flag: u32) -> i32 {
+    if flag == 0x4854_5251u32 {
+        let _ = hottub_http_abi_version()
+        let empty: [u8; 32] = [0u8; 32]
+        let out: [u8; 64] = [0u8; 64]
+        let _ = hottub_http_handle(empty, mut out)
+    }
+    heart.http.ABI_VERSION
+}
+
+test "Heart hottub.tech cartridge exports pass ABI smoke test" {
+    assert hottub_http_abi_version() == 1i32
+}

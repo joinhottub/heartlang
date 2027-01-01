@@ -1,0 +1,130 @@
+// SPDX-License-Identifier: Apache-2.0 OR MIT
+// Copyright 2026 Hottub, Inc.
+//
+// Exact `hottub.tech` Hottub Thermae visual design chrome in pure zero-alloc Heart:
+// - Rainbow-glass favicon (`GLASS_SVG`), inline `RAINBOW_H` Sign-in chip mark,
+//   teardrop wordmark (`hottub` + drop + `tech`), sticky `.site` header, `TECH_FOOTER`,
+//   4-column `.foot` footer, and strict zero-script Content-Security-Policy headers.
+
+namespace heart.tech
+
+pub const ORIGIN: str = "https://hottub.tech"
+pub const HEART_TECH_POWERED_BY: str = "Heart/0.1.0 (HottubWasm mod_wasm)"
+
+/// Strict zero-script Content-Security-Policy for all Phase-1 `hottub.tech` pages.
+pub const STRICT_CSP: str = "default-src 'none'; style-src 'self'; script-src 'none'; connect-src 'self'; font-src 'self'; img-src 'self' data:; form-action 'self'; base-uri 'none'; frame-ancestors 'none'"
+
+/// Exact rainbow-glass magnifying mark (`services/hottub-web/src/search/tech_site/glass.svg`).
+pub const GLASS_SVG: str = "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 64 64\"><defs><linearGradient id=\"rg\" gradientUnits=\"userSpaceOnUse\" x1=\"0\" y1=\"1\" x2=\"0\" y2=\"62\"><stop offset=\"0\" stop-color=\"#e52d27\"/><stop offset=\".17\" stop-color=\"#e52d27\"/><stop offset=\".17\" stop-color=\"#f46b1a\"/><stop offset=\".33\" stop-color=\"#f46b1a\"/><stop offset=\".33\" stop-color=\"#eab008\"/><stop offset=\".5\" stop-color=\"#eab008\"/><stop offset=\".5\" stop-color=\"#1fa158\"/><stop offset=\".67\" stop-color=\"#1fa158\"/><stop offset=\".67\" stop-color=\"#1d74d8\"/><stop offset=\".87\" stop-color=\"#1d74d8\"/><stop offset=\".87\" stop-color=\"#7642c8\"/><stop offset=\"1\" stop-color=\"#7642c8\"/></linearGradient><mask id=\"rh\" maskUnits=\"userSpaceOnUse\" x=\"220\" y=\"-10\" width=\"215\" height=\"205\"><g fill=\"#fff\" stroke=\"#fff\" stroke-width=\"3.5\" stroke-linejoin=\"round\"><path id=\"t\" transform=\"translate(246.598 182.238)\" d=\"M79.1-98.5C76.5-95.4 72.7-93 67.7-91.4 62.6-89.8 55-88.8 45-88.4 44.6-81.2 44.2-74.1 43.8-67.2 43.3-60.3 42.9-54.2 42.6-48.8 42.2-43.5 42-39.5 41.9-36.8 41.7-28.6 42.4-22.3 43.9-18 45.3-13.6 47.1-10.6 49.2-8.9 51.4-7.2 53.1-6.1 54.3-5.7 54.5-5.7 54.6-5.6 54.6-5.3 54.7-5 54.6-4.8 54.3-4.7 51.8-3.2 49-2.1 46-1.3 43-.4 39.8 0 36.6 0 31.9 0 27.4-.9 23.1-2.8 18.8-4.8 15.3-7.7 12.5-11.7 9.7-15.8 8.1-21.1 7.8-27.7 7.7-35.4 7.8-43.4 8.1-51.5 8.5-59.6 8.9-67.2 9.4-74.2 9.9-81.3 10.3-87.2 10.6-92 7.3-92.7 3.5-93.7-1-95.1-5.4-96.5-9-98.8-11.8-101.9-13.2-103.6-14.1-105.9-14.4-108.8-14.7-111.7-14.9-114.7-15-118-15.1-118.8-14.8-119.2-14-119-11.6-118.5-8.4-118-4.5-117.6-.7-117.3 2.9-117.1 6.2-116.9 9.5-116.8 11.6-116.8 12.3-117.1 13.2-130.8 12.8-142.9 10.8-153.5 8.8-164.1 5.2-171.6 0-176.1-.4-176.5-.4-176.8.2-177 3.2-178.2 6-179 8.8-179.4 11.5-179.7 14.2-179.9 16.7-179.9 20.9-179.6 24.7-178.8 28-177.6 31.3-176.3 33.8-175 35.3-173.8 36.7-172.8 38.2-171.3 39.8-169.3 41.5-167.4 42.9-164.4 44.3-160.6 45.6-156.7 46.5-151.2 47-144.2 47.5-137.1 47.3-128 46.3-116.7 54-117.5 60.4-118.7 65.2-120.3 70.1-121.8 73.8-123.4 76.4-125 79-126.7 80.8-127.8 81.6-128.5 82-129 82.3-128.9 82.5-128.3 82.7-121.6 82.9-116.3 82.9-112.6 82.9-108.8 82.6-106 81.9-104 81.3-102 80.3-100.2 79.1-98.5Z\"/><use href=\"#t\" x=\"87.941\"/></g></mask></defs><circle cx=\"27\" cy=\"27\" r=\"19\" fill=\"#fff\"/><g fill=\"none\" stroke=\"url(#rg)\"><circle cx=\"27\" cy=\"27\" r=\"22\" stroke-width=\"8\"/><path d=\"M44 44 57 57\" stroke-width=\"10\" stroke-linecap=\"round\"/></g><g mask=\"url(#rh)\" shape-rendering=\"geometricPrecision\" transform=\"translate(27.5 27.2) scale(.138) translate(-324.47 -92.29)\"><rect x=\"220\" y=\"-10\" width=\"215\" height=\"41.2\" fill=\"#e52d27\"/><path d=\"M255 31H296.5V58L294.7 63.8H257Z\" fill=\"#f46b1a\"/><path d=\"M343 31H384.4V58L382.6 63.8H344.9Z\" fill=\"#f46b1a\"/><path d=\"M220 45H256.8L257 63.6H294.7L296.5 58V45H344.7L344.9 63.6H382.6L384.4 58V45H435V95.8H220Z\" fill=\"#eab008\"/><rect x=\"220\" y=\"95.65\" width=\"215\" height=\"29.5\" fill=\"#1fa158\"/><rect x=\"220\" y=\"125\" width=\"215\" height=\"29.5\" fill=\"#1d74d8\"/><rect x=\"220\" y=\"154.35\" width=\"215\" height=\"40.65\" fill=\"#7642c8\"/></g></svg>"
+
+/// Inline rainbow-glass icon (`class="mh"`) for the `hottub.tech` Search mark.
+pub const MARK_GLASS_INLINE: str = "<img class=\"mh\" src=\"/favicon.svg\" alt=\"\" width=\"44\" height=\"44\" decoding=\"sync\">"
+
+pub const SEARCH_ICON_SVG: str = "<svg width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.2\" stroke-linecap=\"round\" aria-hidden=\"true\"><circle cx=\"10.5\" cy=\"10.5\" r=\"6.5\"/><path d=\"m15.5 15.5 5 5\"/></svg>"
+
+pub const USER_ICON_SVG: str = "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" aria-hidden=\"true\"><circle cx=\"12\" cy=\"8.5\" r=\"3.5\"/><path d=\"M5 19.5c1.4-3.2 4-4.8 7-4.8s5.6 1.6 7 4.8\"/></svg>"
+
+pub const MENU_ICON_SVG: str = "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" aria-hidden=\"true\"><path d=\"M4 7h16M4 12h16M4 17h16\"/></svg>"
+
+pub const TECH_FOOTER: str = "<footer><a href=\"/developers\">Developers</a><a href=\"https://hottubads.com/\" target=\"_blank\" rel=\"noopener noreferrer\">Advertise on Hottub</a><a href=\"/business\">Business</a><a href=\"https://webmasters.hottub.tech/\" target=\"_blank\" rel=\"noopener noreferrer\">Webmasters</a><a href=\"/privacy\">Privacy</a><a href=\"/terms\">Terms</a></footer>"
+
+/// Begin an HTML `HTRS` response with strict `hottub.tech` security headers (`header_count = 5`).
+@budget(max_heap_allocs: 0)
+pub fn begin_tech_html(mut out: [u8], status: u16, cache_control: str) -> (heart.http.BufWriter, u64) {
+    let w = heart.http.begin_htrs_frame(mut out, status, 5u16, "text/html; charset=utf-8")
+    heart.http.w_header_lit(mut out, mut w, "Cache-Control", cache_control)
+    heart.http.w_header_lit(mut out, mut w, "Content-Security-Policy", STRICT_CSP)
+    heart.http.w_header_lit(mut out, mut w, "Referrer-Policy", "no-referrer")
+    heart.http.w_header_lit(mut out, mut w, "X-Content-Type-Options", "nosniff")
+    heart.http.w_header_lit(mut out, mut w, "X-Powered-By", HEART_TECH_POWERED_BY)
+    let bs = w.pos
+    (w, bs)
+}
+
+/// Write `hottub.tech` `<head>` for framed pages (`/developers`, `/pricing`, `/business`, etc.).
+@budget(max_heap_allocs: 0)
+pub fn w_framed_head(
+    mut out: [u8],
+    mut w: heart.http.BufWriter,
+    title: str,
+    desc: str,
+    canonical_path: str,
+    index: bool,
+) {
+    heart.http.w_lit(mut out, mut w, "<!doctype html><html lang=\"en\"><head><meta charset=\"utf-8\">")
+    heart.http.w_lit(mut out, mut w, "<meta name=\"viewport\" content=\"width=device-width,initial-scale=1,viewport-fit=cover\">")
+    heart.http.w_lit(mut out, mut w, "<title>")
+    heart.http.w_lit(mut out, mut w, title)
+    heart.http.w_lit(mut out, mut w, "</title><meta name=\"description\" content=\"")
+    heart.http.w_lit(mut out, mut w, desc)
+    heart.http.w_lit(mut out, mut w, "\"><meta name=\"robots\" content=\"")
+    if index {
+        heart.http.w_lit(mut out, mut w, "index,follow")
+    } else {
+        heart.http.w_lit(mut out, mut w, "noindex,follow")
+    }
+    heart.http.w_lit(mut out, mut w, "\"><meta name=\"referrer\" content=\"no-referrer\"><meta name=\"color-scheme\" content=\"light dark\">")
+    heart.http.w_lit(mut out, mut w, "<meta name=\"theme-color\" content=\"#f7f9fa\" media=\"(prefers-color-scheme: light)\">")
+    heart.http.w_lit(mut out, mut w, "<meta name=\"theme-color\" content=\"#111517\" media=\"(prefers-color-scheme: dark)\">")
+    heart.http.w_lit(mut out, mut w, "<link rel=\"canonical\" href=\"https://hottub.tech")
+    heart.http.w_lit(mut out, mut w, canonical_path)
+    heart.http.w_lit(mut out, mut w, "\"><link rel=\"preload\" href=\"/fonts/thermae-latin-282cc5fbf4.woff2\" as=\"font\" type=\"font/woff2\" crossorigin>")
+    heart.http.w_lit(mut out, mut w, "<link rel=\"icon\" type=\"image/svg+xml\" href=\"/favicon.svg\" sizes=\"any\">")
+    heart.http.w_lit(mut out, mut w, "<link rel=\"search\" type=\"application/opensearchdescription+xml\" title=\"hottub.tech\" href=\"/opensearch.xml\">")
+    heart.http.w_lit(mut out, mut w, "<link rel=\"stylesheet\" href=\"/assets/tech.css\"></head><body>")
+}
+
+@budget(max_heap_allocs: 0)
+pub fn w_nav_items(mut out: [u8], mut w: heart.http.BufWriter, active_path: str, mark_active: bool) {
+    heart.http.w_lit(mut out, mut w, "<a href=\"/\"")
+    if mark_active && active_path == "/" {
+        heart.http.w_lit(mut out, mut w, " aria-current=\"page\"")
+    }
+    heart.http.w_lit(mut out, mut w, ">Search</a><a href=\"/developers\"")
+    if mark_active && (active_path == "/developers" || active_path == "/pricing") {
+        heart.http.w_lit(mut out, mut w, " aria-current=\"page\"")
+    }
+    heart.http.w_lit(mut out, mut w, ">Developers</a><a href=\"/cli\"")
+    if mark_active && active_path == "/cli" {
+        heart.http.w_lit(mut out, mut w, " aria-current=\"page\"")
+    }
+    heart.http.w_lit(mut out, mut w, ">CLI</a><a href=\"/business\"")
+    if mark_active && active_path == "/business" {
+        heart.http.w_lit(mut out, mut w, " aria-current=\"page\"")
+    }
+    heart.http.w_lit(mut out, mut w, ">Business</a><a href=\"https://hottubads.com/\" target=\"_blank\" rel=\"noopener noreferrer\">Advertise on Hottub</a>")
+}
+
+/// Exact sticky `.site` header from `tech_site/mod.rs`.
+@budget(max_heap_allocs: 0)
+pub fn w_framed_header(mut out: [u8], mut w: heart.http.BufWriter, active_path: str) {
+    heart.http.w_lit(mut out, mut w, "<header class=\"site\"><div class=\"in\">")
+    heart.http.w_lit(mut out, mut w, "<a class=\"mark\" href=\"/\" aria-label=\"hottub.tech, Search by Hottub\">")
+    heart.http.w_lit(mut out, mut w, MARK_GLASS_INLINE)
+    heart.http.w_lit(mut out, mut w, "<span>hottub.tech</span></a><nav class=\"nav\" aria-label=\"hottub.tech\">")
+    w_nav_items(mut out, mut w, active_path, true)
+    heart.http.w_lit(mut out, mut w, "</nav><div class=\"end\"><a class=\"acct\" id=\"acct\" href=\"/account/sign-in?next=")
+    heart.http.w_lit(mut out, mut w, active_path)
+    heart.http.w_lit(mut out, mut w, "\">")
+    heart.http.w_lit(mut out, mut w, USER_ICON_SVG)
+    heart.http.w_lit(mut out, mut w, "<span class=\"label\">Sign in</span></a><a class=\"btn btn-primary btn-sm\" href=\"/developers#quickstart\">Get a key</a>")
+    heart.http.w_lit(mut out, mut w, "<details class=\"menu\"><summary aria-label=\"Menu\">")
+    heart.http.w_lit(mut out, mut w, MENU_ICON_SVG)
+    heart.http.w_lit(mut out, mut w, "</summary><nav class=\"panel\" aria-label=\"hottub.tech\">")
+    w_nav_items(mut out, mut w, active_path, false)
+    heart.http.w_lit(mut out, mut w, "</nav></details></div></div></header>")
+}
+
+/// Exact 4-column `.foot` footer from `tech_site/mod.rs`.
+@budget(max_heap_allocs: 0)
+pub fn w_framed_footer(mut out: [u8], mut w: heart.http.BufWriter) {
+    heart.http.w_lit(mut out, mut w, "<footer class=\"foot\"><div class=\"in\"><div class=\"fb\">")
+    heart.http.w_lit(mut out, mut w, "<a class=\"mark\" href=\"/\" aria-label=\"hottub.tech\">")
+    heart.http.w_lit(mut out, mut w, MARK_GLASS_INLINE)
+    heart.http.w_lit(mut out, mut w, "<span>hottub.tech</span></a><p>Search by Hottub: web pages and local places, from its own crawler and index. Rendered by Heart on HottubWasm.</p></div>")
+    heart.http.w_lit(mut out, mut w, "<nav aria-label=\"Search\"><h2>Search</h2><a href=\"/\">Web</a><a href=\"/?scope=places\">Places</a><a href=\"/?scope=news\">News</a></nav>")
+    heart.http.w_lit(mut out, mut w, "<nav aria-label=\"Developers\"><h2>Developers</h2><a href=\"/developers\">API</a><a href=\"/pricing\">Pricing</a><a href=\"/cli\">Command line</a><a href=\"/agents\">For agents</a><a href=\"/llms.txt\">llms.txt</a></nav>")
+    heart.http.w_lit(mut out, mut w, "<nav aria-label=\"Business\"><h2>Business</h2><a href=\"/business#claim\">Claim your place</a><a href=\"https://hottubads.com/\" target=\"_blank\" rel=\"noopener noreferrer\">Advertise on Hottub</a><a href=\"/business#websites\">For websites</a><a href=\"https://webmasters.hottub.tech/\" target=\"_blank\" rel=\"noopener noreferrer\">Webmasters</a></nav>")
+    heart.http.w_lit(mut out, mut w, "<nav aria-label=\"Company\"><h2>Company</h2><a href=\"https://joinhottub.com/\">Hottub</a><a href=\"/privacy\">Privacy</a><a href=\"/terms\">Terms</a><a href=\"/bot\">HottubDotTechBot</a></nav>")
+    heart.http.w_lit(mut out, mut w, "</div><div class=\"in fine\"><span>© 2026 Hottub, Inc.</span><span>No trackers. Signed-out searches set no cookies.</span></div></footer></body></html>")
+}

@@ -1,0 +1,70 @@
+LeanRust certificate
+fragment: leanrust-core-3
+status: CERTIFIED
+lean: leanprover/lean4:v4.35.0
+fingerprint: blake3:2a72e813377e8bc45af2ac3bc17a4d1eba6c21e55a02de953889ddd86de4c72f
+kernel_blake3: a43e174c84a900ff2bd78eb830b695b2ea902c17c77178598b92db2a0042a900
+proof_blake3: 80e4f6657c8fa6eaf132c6feebdde555c99605409776752a11414836f6587d8f
+overflow_freedom: PROVED (SafeUnhackable / cmdSafe for all fixed-width integer ops)
+axioms: AUDITED (standard Lean foundational axioms only; 0 sorry, 0 compiler axioms)
+
+admit_tech_route_method (crates/heart-tech-verified/src/certified.rs:12)
+  theorem: Generated.admit_tech_route_method_unhackable (SafeUnhackable; axioms: propext, Classical.choice, Quot.sound)
+  ensures: 3
+  theorem: Generated.admit_tech_route_method_typed (axioms: propext, Quot.sound)
+  theorem: Generated.admit_tech_route_method_noninterfering (axioms: propext, Classical.choice, Quot.sound)
+  noninterference: claimed for confidentiality and integrity
+
+admit_tech_scope_code (crates/heart-tech-verified/src/certified.rs:26)
+  theorem: Generated.admit_tech_scope_code_unhackable (SafeUnhackable; axioms: propext, Quot.sound)
+  ensures: 2
+  theorem: Generated.admit_tech_scope_code_typed (axioms: propext, Quot.sound)
+  theorem: Generated.admit_tech_scope_code_noninterfering (axioms: propext, Classical.choice, Quot.sound)
+  noninterference: claimed for confidentiality and integrity
+
+admit_tech_safe_level (crates/heart-tech-verified/src/certified.rs:36)
+  theorem: Generated.admit_tech_safe_level_unhackable (SafeUnhackable; axioms: propext, Quot.sound)
+  ensures: 2
+  theorem: Generated.admit_tech_safe_level_typed (axioms: propext, Quot.sound)
+  theorem: Generated.admit_tech_safe_level_noninterfering (axioms: propext, Classical.choice, Quot.sound)
+  noninterference: claimed for confidentiality and integrity
+
+admit_tech_search_count (crates/heart-tech-verified/src/certified.rs:46)
+  theorem: Generated.admit_tech_search_count_unhackable (SafeUnhackable; axioms: propext, Quot.sound)
+  ensures: 2
+  theorem: Generated.admit_tech_search_count_typed (axioms: propext, Quot.sound)
+  theorem: Generated.admit_tech_search_count_noninterfering (axioms: propext, Classical.choice, Quot.sound)
+  noninterference: claimed for confidentiality and integrity
+
+compute_tech_pricing_total_cents (crates/heart-tech-verified/src/certified.rs:57)
+  theorem: Generated.compute_tech_pricing_total_cents_unhackable (SafeUnhackable; axioms: propext, Classical.choice, Quot.sound)
+  ensures: 3
+  theorem: Generated.compute_tech_pricing_total_cents_typed (axioms: propext, Quot.sound)
+  theorem: Generated.compute_tech_pricing_total_cents_noninterfering (axioms: propext, Classical.choice, Quot.sound)
+  noninterference: claimed for confidentiality and integrity
+
+admit_tech_organic_isolation (crates/heart-tech-verified/src/certified.rs:75)
+  theorem: Generated.admit_tech_organic_isolation_unhackable (SafeUnhackable; axioms: propext, Classical.choice, Quot.sound)
+  ensures: 3
+  theorem: Generated.admit_tech_organic_isolation_typed (axioms: propext, Quot.sound)
+  theorem: Generated.admit_tech_organic_isolation_noninterfering (axioms: propext, Classical.choice, Quot.sound)
+  noninterference: claimed for confidentiality and integrity
+
+admit_tech_url_scheme_code (crates/heart-tech-verified/src/certified.rs:93)
+  theorem: Generated.admit_tech_url_scheme_code_unhackable (SafeUnhackable; axioms: propext, Quot.sound)
+  ensures: 2
+  theorem: Generated.admit_tech_url_scheme_code_typed (axioms: propext, Quot.sound)
+  theorem: Generated.admit_tech_url_scheme_code_noninterfering (axioms: propext, Classical.choice, Quot.sound)
+  noninterference: claimed for confidentiality and integrity
+
+Trusted computing base:
+- the Lean 4 kernel (leanprover/lean4:v4.35.0)
+- LeanRust kernel modules (Label, Lang, Semantics, Typing, Soundness, Hoare; blake3:a43e174c84a900ff2bd78eb830b695b2ea902c17c77178598b92db2a0042a900)
+- this extractor's model of leanrust-core-3 (target/leanrust/Prove.lean is that model)
+- the requires and ensures clauses, which define what unhackable means for each function
+- trusted inputs, assumed chosen by the program rather than by the attacker
+
+Not covered:
+- code outside leanrust-core-3
+- the Rust compiler, the operating system, and the hardware (hardware/codegen timing outside source-level #[constant_time] trace model)
+- a spec that allows the behavior you meant to forbid

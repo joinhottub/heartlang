@@ -1,0 +1,15 @@
+/// Heart (`Heart by Hottub`) zero-allocation `hottub.tech` web application package
+/// (`caps: []`, `@budget(max_heap_allocs: 0)`, `HottubHTTP mod_wasm` `HottubHttpWasmV1`).
+///
+/// Owns routing, Hottub Thermae HTML/SVG/JSON/Markdown rendering, live SERP JSON
+/// projection, interactive zero-JS `?searches=` pricing receipts, XSS/CRLF/scheme
+/// sanitization, and 7 `@certified` Lean 4.35.0 policy kernels.
+Package {
+    name: "heart_hottub_tech"
+    version: "0.1.0"
+    deps: [
+        Dep { name: "heart_http", caps: [] },
+    ]
+    caps: []
+    test_caps: []
+}

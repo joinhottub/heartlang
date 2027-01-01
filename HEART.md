@@ -64,3 +64,9 @@ cd heart_workspace && blood test --engine vm
 # 5. Sync cleanly with upstream anomalyco/blood
 git fetch upstream && git log --oneline HEAD..upstream/dev
 ```
+
+## Live `hottub.tech` (`HottubHTTP mod_wasm`, 2026-12-31)
+
+- **Zero-Allocation `hottub.tech` App & Sealed Cartridge (`caps: []`, `@budget(max_heap_allocs: 0)`):** [`heart_workspace/pkg/heart_http/`](heart_workspace/pkg/heart_http/), [`heart_workspace/pkg/heart_hottub_tech/`](heart_workspace/pkg/heart_hottub_tech/), and [`heart_workspace/cartridges/heart_hottub_tech/heart_hottub_tech.sealed.wasm`](heart_workspace/cartridges/heart_hottub_tech/heart_hottub_tech.sealed.wasm) (`66,614 B` raw / `26,851 B` gzip, `4` initial pages / `256 KiB` total RAM including `128 KiB` static I/O slab, `0` host imports, `usesSimd128: false`, SHA-256 `34e2e9ff498bcff77a726fc7166f4265ada86f77e9f263ec59b48dbabde6baca`).
+- **Lean 4.35.0 Formal Proofs (`crates/heart-tech-verified`):** `7` `@certified` kernels / `21` theorems (`14` substantive `SafeUnhackable` + typed, `0 sorry`, standard axioms only, `blake3:2a72e813377e8bc45af2ac3bc17a4d1eba6c21e55a02de953889ddd86de4c72f`), auto-extracted via `heart prove`.
+- **Live on `https://hottub.tech` (`L252`):** `/heart` (`1.19 ms`), `/heart/?q=...` (live search results bridged into `HTRQ.body`), `/heart/pricing?searches=10000000` (`$4,248.75`), `/?engine=heart`, `/_heart/metrics`, and `/_heart/cartridge.wasm`.
