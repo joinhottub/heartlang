@@ -42,12 +42,16 @@ On a Mac with Apple silicon, or on Linux with an x86-64 or ARM processor. On Win
 curl -fsSL https://github.com/joinhottub/heartlang/releases/latest/download/heart-$(uname -sm | tr ' ' -).tar.gz | tar -xzC ~ && ~/.heart/bin/heart setup
 ```
 
-Or with [Homebrew](https://brew.sh): `brew install joinhottub/tap/heart`. It brings the compiler along, and nothing needs to be
-set up.
+It asks nothing and needs no administrator. Heart goes into `~/.heart`, fetches the Blood compiler it was tried with (about 135
+MB, from Blood's own release), checks its fingerprint, and adds one line to the file your shell reads at its start.
 
-The line asks nothing and needs no administrator. Heart goes into `~/.heart`, fetches the Blood compiler it was tried with (about
-135 MB, from Blood's own release), checks its fingerprint, and adds one line to the file your shell reads at its start. Then
-open a new terminal (in the one you have, write `~/.heart/bin/heart` for `heart`):
+Or with [Homebrew](https://brew.sh), which brings the compiler along and keeps both up to date:
+
+```sh
+brew install joinhottub/tap/heart
+```
+
+Then open a new terminal (in the one you have, after the first way, write `~/.heart/bin/heart` for `heart`):
 
 ```sh
 heart new hello
