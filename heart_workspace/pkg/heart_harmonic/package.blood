@@ -1,0 +1,18 @@
+/// Heart by Hottub browser policy, WebUI safety, Public Internal-URL (`surf://`),
+/// and Harmonic Pod (`surf://pods`) pure capability-free package (`caps: []`,
+/// `@budget(max_heap_allocs: 0)`).
+///
+/// Respects Hottub's Trust Envelope hard red lines:
+/// - NEVER touches Harmonic proprietary audio DSP, Passkey/Auth custody, TLS/crypto,
+///   payments/ledgers, or native Chromium/HottubDB storage.
+/// - Owns pure `@certified` browser policy/WebUI/Pod predicates (auto-extracted to
+///   Lean 4.35.0 via `heart prove`) and zero-allocation `wasm32` Pod helpers.
+Package {
+    name: "heart_harmonic"
+    version: "0.1.0"
+    deps: [
+        Dep { name: "heart_music", caps: [] },
+    ]
+    caps: []
+    test_caps: []
+}

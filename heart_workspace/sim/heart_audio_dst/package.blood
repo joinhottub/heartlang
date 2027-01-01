@@ -1,0 +1,14 @@
+/// Offline deterministic chaos simulation suite (`caps: []`, `uses_live_network = false`)
+/// stress-testing Harmonic by Hottub's public audio-engine policies, `PPQN = 960`
+/// MIDI synchronization, ear-safe unity mixer algebra, and stream-close drain deadlines
+/// under `blood test --engine vm`.
+Package {
+    name: "heart_audio_dst"
+    version: "0.1.0"
+    deps: [
+        Dep { name: "heart_audio", caps: [] },
+        Dep { name: "heart_music", caps: [] },
+    ]
+    caps: []
+    test_caps: []
+}

@@ -1,0 +1,105 @@
+LeanRust certificate
+fragment: leanrust-core-3
+status: CERTIFIED
+lean: leanprover/lean4:v4.35.0
+fingerprint: blake3:2d5f811486bb5130a4af05a9add6527bb30d92edc202565d79d38f72cb0c5dce
+kernel_blake3: a43e174c84a900ff2bd78eb830b695b2ea902c17c77178598b92db2a0042a900
+proof_blake3: d85c832ce7c803ed8334761c6857623de92cdbc3a8c4ffd794e3ffd2413aadf5
+overflow_freedom: PROVED (SafeUnhackable / cmdSafe for all fixed-width integer ops)
+axioms: AUDITED (standard Lean foundational axioms only; 0 sorry, 0 compiler axioms)
+
+admit_harmonic_public_url_scheme (/Users/jeffpittman/Developer/heart/crates/heart-harmonic-verified/src/certified.rs:14)
+  theorem: Generated.admit_harmonic_public_url_scheme_unhackable (SafeUnhackable; axioms: propext, Classical.choice, Quot.sound)
+  ensures: 4
+  theorem: Generated.admit_harmonic_public_url_scheme_typed (axioms: propext, Quot.sound)
+  theorem: Generated.admit_harmonic_public_url_scheme_noninterfering (axioms: propext, Classical.choice, Quot.sound)
+  noninterference: claimed for confidentiality and integrity
+
+admit_harmonic_webui_frame (/Users/jeffpittman/Developer/heart/crates/heart-harmonic-verified/src/certified.rs:30)
+  theorem: Generated.admit_harmonic_webui_frame_unhackable (SafeUnhackable; axioms: propext, Classical.choice, Quot.sound)
+  ensures: 3
+  theorem: Generated.admit_harmonic_webui_frame_typed (axioms: propext, Quot.sound)
+  theorem: Generated.admit_harmonic_webui_frame_noninterfering (axioms: propext, Classical.choice, Quot.sound)
+  noninterference: claimed for confidentiality and integrity
+
+admit_harmonic_pod_sandbox (/Users/jeffpittman/Developer/heart/crates/heart-harmonic-verified/src/certified.rs:54)
+  theorem: Generated.admit_harmonic_pod_sandbox_unhackable (SafeUnhackable; axioms: propext, Classical.choice, Quot.sound)
+  ensures: 6
+  theorem: Generated.admit_harmonic_pod_sandbox_typed (axioms: propext, Quot.sound)
+  theorem: Generated.admit_harmonic_pod_sandbox_noninterfering (axioms: propext, Classical.choice, Quot.sound)
+  noninterference: claimed for confidentiality and integrity
+
+admit_harmonic_sponsored_row (/Users/jeffpittman/Developer/heart/crates/heart-harmonic-verified/src/certified.rs:83)
+  theorem: Generated.admit_harmonic_sponsored_row_unhackable (SafeUnhackable; axioms: propext, Classical.choice, Quot.sound)
+  ensures: 6
+  theorem: Generated.admit_harmonic_sponsored_row_typed (axioms: propext, Quot.sound)
+  theorem: Generated.admit_harmonic_sponsored_row_noninterfering (axioms: propext, Classical.choice, Quot.sound)
+  noninterference: claimed for confidentiality and integrity
+
+admit_harmonic_tab_compress (/Users/jeffpittman/Developer/heart/crates/heart-harmonic-verified/src/certified.rs:109)
+  theorem: Generated.admit_harmonic_tab_compress_unhackable (SafeUnhackable; axioms: propext, Classical.choice, Quot.sound)
+  ensures: 8
+  theorem: Generated.admit_harmonic_tab_compress_typed (axioms: propext, Quot.sound)
+  theorem: Generated.admit_harmonic_tab_compress_noninterfering (axioms: propext, Classical.choice, Quot.sound)
+  noninterference: claimed for confidentiality and integrity
+
+admit_harmonic_download_action (/Users/jeffpittman/Developer/heart/crates/heart-harmonic-verified/src/certified.rs:142)
+  theorem: Generated.admit_harmonic_download_action_unhackable (SafeUnhackable; axioms: propext, Classical.choice, Quot.sound)
+  ensures: 7
+  theorem: Generated.admit_harmonic_download_action_typed (axioms: propext, Quot.sound)
+  theorem: Generated.admit_harmonic_download_action_noninterfering (axioms: propext, Classical.choice, Quot.sound)
+  noninterference: claimed for confidentiality and integrity
+
+admit_harmonic_private_mode (/Users/jeffpittman/Developer/heart/crates/heart-harmonic-verified/src/certified.rs:174)
+  theorem: Generated.admit_harmonic_private_mode_unhackable (SafeUnhackable; axioms: propext, Classical.choice, Quot.sound)
+  ensures: 6
+  theorem: Generated.admit_harmonic_private_mode_typed (axioms: propext, Quot.sound)
+  theorem: Generated.admit_harmonic_private_mode_noninterfering (axioms: propext, Classical.choice, Quot.sound)
+  noninterference: claimed for confidentiality and integrity
+
+admit_harmonic_smooth_reveal (/Users/jeffpittman/Developer/heart/crates/heart-harmonic-verified/src/certified.rs:196)
+  theorem: Generated.admit_harmonic_smooth_reveal_unhackable (SafeUnhackable; axioms: propext, Classical.choice, Quot.sound)
+  ensures: 6
+  theorem: Generated.admit_harmonic_smooth_reveal_typed (axioms: propext, Quot.sound)
+  theorem: Generated.admit_harmonic_smooth_reveal_noninterfering (axioms: propext, Classical.choice, Quot.sound)
+  noninterference: claimed for confidentiality and integrity
+
+admit_harmonic_reading_budget (/Users/jeffpittman/Developer/heart/crates/heart-harmonic-verified/src/certified.rs:221)
+  theorem: Generated.admit_harmonic_reading_budget_unhackable (SafeUnhackable; axioms: propext, Classical.choice, Quot.sound)
+  ensures: 5
+  theorem: Generated.admit_harmonic_reading_budget_typed (axioms: propext, Quot.sound)
+  theorem: Generated.admit_harmonic_reading_budget_noninterfering (axioms: propext, Classical.choice, Quot.sound)
+  noninterference: claimed for confidentiality and integrity
+
+admit_harmonic_tracker_strip_budget (/Users/jeffpittman/Developer/heart/crates/heart-harmonic-verified/src/certified.rs:242)
+  theorem: Generated.admit_harmonic_tracker_strip_budget_unhackable (SafeUnhackable; axioms: propext, Classical.choice, Quot.sound)
+  ensures: 4
+  theorem: Generated.admit_harmonic_tracker_strip_budget_typed (axioms: propext, Quot.sound)
+  theorem: Generated.admit_harmonic_tracker_strip_budget_noninterfering (axioms: propext)
+  noninterference: claimed for confidentiality and integrity
+
+admit_harmonic_slug_bounds (/Users/jeffpittman/Developer/heart/crates/heart-harmonic-verified/src/certified.rs:264)
+  theorem: Generated.admit_harmonic_slug_bounds_unhackable (SafeUnhackable; axioms: propext, Classical.choice, Quot.sound)
+  ensures: 5
+  theorem: Generated.admit_harmonic_slug_bounds_typed (axioms: propext, Quot.sound)
+  theorem: Generated.admit_harmonic_slug_bounds_noninterfering (axioms: propext, Classical.choice, Quot.sound)
+  noninterference: claimed for confidentiality and integrity
+
+admit_harmonic_heart_pod_seal (/Users/jeffpittman/Developer/heart/crates/heart-harmonic-verified/src/certified.rs:291)
+  theorem: Generated.admit_harmonic_heart_pod_seal_unhackable (SafeUnhackable; axioms: propext, Classical.choice, Quot.sound)
+  ensures: 5
+  theorem: Generated.admit_harmonic_heart_pod_seal_typed (axioms: propext, Quot.sound)
+  theorem: Generated.admit_harmonic_heart_pod_seal_noninterfering (axioms: propext, Classical.choice, Quot.sound)
+  noninterference: claimed for confidentiality and integrity
+
+Trusted computing base:
+- the Lean 4 kernel (leanprover/lean4:v4.35.0)
+- LeanRust kernel modules (Label, Lang, Semantics, Typing, Soundness, Hoare; blake3:a43e174c84a900ff2bd78eb830b695b2ea902c17c77178598b92db2a0042a900)
+- this extractor's model of leanrust-core-3 (target/leanrust/Prove.lean is that model)
+- the requires and ensures clauses, which define what unhackable means for each function
+- trusted inputs, assumed chosen by the program rather than by the attacker
+
+Not covered:
+- code outside leanrust-core-3
+- the Rust compiler, the operating system, and the hardware (hardware/codegen timing outside source-level #[constant_time] trace model)
+- a spec that allows the behavior you meant to forbid

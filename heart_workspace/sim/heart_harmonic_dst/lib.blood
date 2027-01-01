@@ -1,0 +1,181 @@
+// SPDX-License-Identifier: Apache-2.0 OR MIT
+// Copyright 2026 Hottub, Inc.
+//
+// Offline Heart DST & Property-Shrinking Chaos Twin for Harmonic by Hottub
+// (`caps: []`, `uses_live_network = false`, runs via `heart test` under `--engine vm`):
+//   DST 1: Virtual-time `race` for smooth `surf://*` pre-paint reveal vs 220ms/350ms caps
+//   DST 2: `std.Tape` chaos over Private-Mode non-persistence & Sponsored-Row privacy
+//   DST 3: `std.Tape` chaos over Tab Harbor compression, pin-preservation & dedup + mutant gates
+//   DST 4: `std.Tape` chaos over Public Internal-URL (`surf://`) hygiene & Download shelf safety
+//   DST 5: Harmonic `surf://pods` sandbox admission, word counting & size-probe invariants
+
+namespace heart.sim.harmonic_dst
+
+test "Heart Harmonic DST 1: virtual-time smooth tab reveal races offscreen pre-paint before 220ms local budget" {
+    provide { std.tasks.Tasks.Deterministic } {
+        let local_winner = race {
+            { std.tasks.sleep(std.time.millis(220))?; "local_hold_timeout" },
+            { std.tasks.sleep(std.time.millis(38))?; "surf_settings_painted" },
+        }
+        assert local_winner == "surf_settings_painted"
+
+        let hung_winner = race {
+            { std.tasks.sleep(std.time.millis(350))?; "web_hold_deadline" },
+            { std.tasks.sleep(std.time.millis(1200))?; "stalled_renderer" },
+        }
+        assert hung_winner == "web_hold_deadline"
+    }
+    assert heart.harmonic.admit_harmonic_smooth_reveal(true, false, true, 38u32, 4u32)
+    assert !heart.harmonic.admit_harmonic_smooth_reveal(true, false, true, 221u32, 4u32)
+    assert !heart.harmonic.admit_harmonic_smooth_reveal(true, false, false, 351u32, 4u32)
+    assert !heart.harmonic.admit_harmonic_smooth_reveal(true, true, false, 50u32, 4u32)
+}
+
+test "Heart Harmonic DST 2: Private mode unconditionally blocks persistence, ads, hover captures, LNA, and sponsored rows" (seed: u64, mut random: std.Tape) {
+    let allow_disk = random.pick(2u64) == 1u64
+    let allow_ads = random.pick(2u64) == 1u64
+    let allow_cap = random.pick(2u64) == 1u64
+    let allow_lna = random.pick(2u64) == 1u64
+    let ok = heart.harmonic.admit_harmonic_private_mode(true, allow_disk, allow_ads, allow_cap, allow_lna)
+    if allow_disk || allow_ads || allow_cap || allow_lna {
+        assert !ok
+    } else {
+        assert ok
+    }
+
+    // Sponsored rows MUST NEVER fire in Private mode, on surf:// queries, or with <2 chars.
+    let prefix_len = random.pick(12u64).to_u32()
+    let sponsored_count = random.pick(3u64).to_u8()
+    assert !heart.harmonic.admit_harmonic_sponsored_row(true, false, false, prefix_len, true, true, true, 0u8)
+    assert !heart.harmonic.admit_harmonic_sponsored_row(false, true, false, prefix_len, true, true, true, 0u8)
+    assert !heart.harmonic.admit_harmonic_sponsored_row(false, false, true, prefix_len, true, true, true, 0u8)
+    if prefix_len >= 2u32 && sponsored_count == 0u8 {
+        assert heart.harmonic.admit_harmonic_sponsored_row(false, false, false, prefix_len, true, true, true, sponsored_count)
+    } else {
+        assert !heart.harmonic.admit_harmonic_sponsored_row(false, false, false, prefix_len, true, true, true, sponsored_count)
+    }
+}
+
+test "Heart Harmonic DST 3: Tab Harbor compression & dedup never lose active or pinned tabs across Tape chaos" (seed: u64, mut random: std.Tape) {
+    let mode = random.pick(6u64).to_u32()
+    let tabs = random.pick(520u64).to_u32()
+    let targets = random.pick(520u64).to_u32()
+    let keep_active = random.pick(2u64) == 1u64
+    let keep_pinned = random.pick(2u64) == 1u64
+
+    let admitted = heart.harmonic.admit_harmonic_tab_compress(mode, tabs, targets, keep_active, keep_pinned)
+    if mode > 4u32 || tabs == 0u32 || tabs > 512u32 || !keep_active || !keep_pinned {
+        assert !admitted
+    }
+    if mode == 4u32 && (targets == 0u32 || targets >= tabs) {
+        assert !admitted
+    }
+    // Fail-first mutation gate: closing all tabs via dedup MUST be rejected!
+    assert !heart.harmonic.admit_harmonic_tab_compress(4u32, 3u32, 3u32, true, true)
+    assert heart.harmonic.admit_harmonic_tab_compress(4u32, 3u32, 2u32, true, true)
+}
+
+test "Heart Harmonic DST 4: Public Internal-URL scheme hygiene and fail-closed Download shelf hold under chaos" (seed: u64, mut random: std.Tape) {
+    let scheme = random.pick(8u64).to_u32()
+    let is_private = random.pick(2u64) == 1u64
+    let is_danger = random.pick(2u64) == 1u64
+    let url_ok = heart.harmonic.admit_harmonic_public_url_scheme(scheme, is_private, is_danger)
+    if is_private || is_danger || scheme == 0u32 || scheme > 5u32 {
+        assert !url_ok
+    } else {
+        assert url_ok
+    }
+
+    let state = random.pick(6u64).to_u32()
+    let action = random.pick(7u64).to_u32()
+    let can_open = random.pick(2u64) == 1u64
+    let can_resume = random.pick(2u64) == 1u64
+    let exists = random.pick(2u64) == 1u64
+    let danger = random.pick(2u64) == 1u64
+    let reveal_only = random.pick(2u64) == 1u64
+    let dl_ok = heart.harmonic.admit_harmonic_download_action(state, action, can_open, can_resume, exists, danger, reveal_only)
+
+    if action == 0u32 && (state != 2u32 || !exists || !can_open || danger || reveal_only) {
+        assert !dl_ok
+    }
+    if action == 5u32 && (state == 0u32 || state == 1u32) {
+        assert !dl_ok
+    }
+}
+
+test "Heart Harmonic DST 5: surf://pods sandbox floor, word count, and transform size-probe hold" (seed: u64, mut random: std.Tape) {
+    let imports = random.pick(3u64).to_u32()
+    let simd = random.pick(2u64) == 1u64
+    let pages = random.pick(70u64).to_u32()
+    let size_bytes = 8u32 + random.pick(2_200_000u64).to_u32()
+
+    let pod_ok = heart.harmonic.admit_harmonic_pod_sandbox(imports, true, true, true, simd, pages, size_bytes)
+    if imports != 0u32 || simd || pages == 0u32 || pages > 64u32 || size_bytes > 2_097_152u32 {
+        assert !pod_ok
+    } else {
+        assert pod_ok
+    }
+
+    // Multiple legacy internal URLs in one text buffer project cleanly with zero leaks.
+    let two_urls: [u8; 34] = [
+        0x63u8, 0x68u8, 0x72u8, 0x6Fu8, 0x6Du8, 0x65u8, 0x3Au8, 0x2Fu8, 0x2Fu8,
+        0x73u8, 0x75u8, 0x72u8, 0x66u8, 0x2Du8, 0x70u8, 0x6Fu8, 0x64u8, 0x73u8, 0x20u8,
+        0x63u8, 0x68u8, 0x72u8, 0x6Fu8, 0x6Du8, 0x65u8, 0x3Au8, 0x2Fu8, 0x2Fu8,
+        0x68u8, 0x65u8, 0x6Cu8, 0x70u8, 0x21u8, 0x0Au8,
+    ]
+    let out: [u8; 64] = [0u8; 64]
+    // "surf://pods surf://help!\n" = 11 + 1 + 13 = 25 bytes
+    let n = heart.harmonic.project_surf_url_into(two_urls, mut out)
+    assert n == 25i32
+    assert heart.harmonic.count_ascii_words(two_urls) == 2i32
+    assert heart.music.admit_ear_safe_note(heart.harmonic.harmonic_event_cue_midi(0u32), 84u8, 8000u32)
+}
+
+test "Heart Harmonic DST 6: reading-time, tracker-strip, slug-bounds, and pod-seal budgets hold under Tape chaos" (seed: u64, mut random: std.Tape) {
+    let words = random.pick(205_000u64).to_u32()
+    let wpm = 80u32 + random.pick(550u64).to_u32()
+    let mins = random.pick(1500u64).to_u32()
+    let r_ok = heart.harmonic.admit_harmonic_reading_budget(words, wpm, mins)
+    if wpm < 100u32 || wpm > 600u32 || words > 200_000u32 {
+        assert !r_ok
+    } else if words == 0u32 {
+        assert r_ok == (mins == 0u32)
+    } else {
+        assert r_ok == (mins >= 1u32 && mins <= 1440u32)
+    }
+
+    let total_p = random.pick(270u64).to_u32()
+    let stripped_p = random.pick(270u64).to_u32()
+    let in_len = random.pick(70_000u64).to_u32()
+    let out_len = random.pick(70_000u64).to_u32()
+    let t_ok = heart.harmonic.admit_harmonic_tracker_strip_budget(total_p, stripped_p, out_len, in_len)
+    if in_len > 65_536u32 || total_p > 256u32 || stripped_p > total_p || out_len > in_len {
+        assert !t_ok
+    } else {
+        assert t_ok
+    }
+
+    let max_slug = random.pick(140u64).to_u32()
+    let slug_len = random.pick(140u64).to_u32()
+    let edge_dash = random.pick(2u64) == 1u64
+    let s_ok = heart.harmonic.admit_harmonic_slug_bounds(in_len, slug_len, max_slug, edge_dash)
+    if max_slug == 0u32 || max_slug > 128u32 || edge_dash || slug_len > max_slug || slug_len > in_len || (in_len == 0u32 && slug_len != 0u32) {
+        assert !s_ok
+    } else {
+        assert s_ok
+    }
+
+    let wasm_b = random.pick(70_000u64).to_u32()
+    let slab_b = random.pick(70_000u64).to_u32()
+    let init_p = random.pick(18u64).to_u32()
+    let max_p = random.pick(18u64).to_u32()
+    let imp = random.pick(3u64).to_u32()
+    let simd = random.pick(2u64) == 1u64
+    let has_m = random.pick(2u64) == 1u64
+    let seal_ok = heart.harmonic.admit_harmonic_heart_pod_seal(wasm_b, slab_b, init_p, max_p, imp, simd, has_m)
+    if imp != 0u32 || simd || !has_m || wasm_b < 8u32 || wasm_b > 65_536u32 || slab_b < 4096u32 || slab_b > 65_536u32 || init_p == 0u32 || init_p > max_p || max_p > 16u32 {
+        assert !seal_ok
+    } else {
+        assert seal_ok
+    }
+}

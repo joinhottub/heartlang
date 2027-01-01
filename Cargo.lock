@@ -10,6 +10,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "heart-audio-verified"
+version = "0.1.0"
+dependencies = [
+ "leanrust",
+]
+
+[[package]]
 name = "heart-cli"
 version = "0.1.0"
 dependencies = [
@@ -27,7 +34,15 @@ dependencies = [
  "heart-verified",
  "hottub-blood-core",
  "hottub-seal-core",
+ "hottub-wasm-vm",
  "hottub-web-primitives",
+]
+
+[[package]]
+name = "heart-harmonic-verified"
+version = "0.1.0"
+dependencies = [
+ "leanrust",
 ]
 
 [[package]]

@@ -7,5 +7,15 @@ Workspace {
     members: [
         "pkg/heart_music",
         "pkg/heart_hottub",
+        "pkg/heart_harmonic",
+        "pkg/heart_audio",
+        "cartridges/heart_pod_word_count",
+        "cartridges/heart_pod_surf_url",
+        "cartridges/heart_pod_reading_time",
+        "cartridges/heart_pod_strip_trackers",
+        "cartridges/heart_pod_slug_title",
+        "cartridges/heart_pod_euclidean_beat",
+        "sim/heart_harmonic_dst",
+        "sim/heart_audio_dst",
     ]
 }

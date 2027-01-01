@@ -268,3 +268,64 @@ pub fn heart_active_stem_mask(mute_mask: u32, solo_mask: u32, stem_count: u32) -
     let unmuted: u32 = (255u32 ^ (mute_mask & 255)) & 255;
     (valid & unmuted) & 255
 }
+
+// ─────────────────────────────────────────────────────────────────────────────
+// 4. Zero-Allocation Static Wasm I/O Slab Geometry (`heart seal-wasm --io-slab`)
+// ─────────────────────────────────────────────────────────────────────────────
+
+/// Minimum static I/O slab size (96 bytes: 48B input + 40B output + 8B alignment pad).
+pub const HEART_MIN_IO_SLAB_BYTES: u32 = 96;
+
+/// Maximum static I/O slab size (128 KiB: supports full-HTML zero-alloc `HottubHTTP mod_wasm` SSR).
+pub const HEART_MAX_IO_SLAB_BYTES: u32 = 131_072;
+
+/// Fail-closed geometry & bounds gate for Heart's zero-allocation static Wasm I/O slab
+/// (`robot_skill_io_ptr` / `hottub_http_io_ptr` injected by `heart seal-wasm --io-slab <bytes>`).
+///
+/// Proves:
+/// - `2 <= initial_pages <= max_pages <= 64` (page 0 holds the `<= 64 KiB` shadow stack;
+///   page 1+ holds static data/BSS plus the injected I/O slab with zero `memory.grow`).
+/// - `min_safe_offset >= 65536` and `slab_offset >= min_safe_offset` (strictly above
+///   both the 64 KiB shadow stack and all module data/BSS addresses).
+/// - `(slab_offset & 15) == 0` (16-byte aligned).
+/// - `96 <= slab_bytes <= 131072`.
+/// - `slab_offset + slab_bytes <= initial_pages * 65536` without `u32` wraparound.
+#[unhackable]
+#[noninterference]
+#[trusted]
+#[ensures("initial_pages < 2 || max_pages > 64 || initial_pages > max_pages -> result == false")]
+#[ensures("min_safe_offset < 65536 || slab_offset < min_safe_offset -> result == false")]
+#[ensures("slab_bytes < 96 || slab_bytes > 131072 -> result == false")]
+#[ensures("(slab_offset & 15) != 0 -> result == false")]
+#[ensures("initial_pages >= 2 && initial_pages <= 64 && slab_offset > initial_pages * 65536 -> result == false")]
+#[ensures("initial_pages >= 2 && initial_pages <= 64 && slab_offset <= initial_pages * 65536 && slab_bytes > initial_pages * 65536 - slab_offset -> result == false")]
+#[input(initial_pages, trusted)]
+#[input(max_pages, trusted)]
+#[input(min_safe_offset, trusted)]
+#[input(slab_offset, trusted)]
+#[input(slab_bytes, trusted)]
+pub fn admit_heart_wasm_io_slab(
+    initial_pages: u32,
+    max_pages: u32,
+    min_safe_offset: u32,
+    slab_offset: u32,
+    slab_bytes: u32,
+) -> bool {
+    if initial_pages < 2 || max_pages > 64 || initial_pages > max_pages {
+        return false;
+    }
+    if min_safe_offset < 65_536 || slab_offset < min_safe_offset {
+        return false;
+    }
+    if slab_bytes < 96 || slab_bytes > 131_072 {
+        return false;
+    }
+    if (slab_offset & 15) != 0 {
+        return false;
+    }
+    let total_mem: u32 = initial_pages * 65_536;
+    if slab_offset > total_mem {
+        return false;
+    }
+    slab_bytes <= total_mem - slab_offset
+}

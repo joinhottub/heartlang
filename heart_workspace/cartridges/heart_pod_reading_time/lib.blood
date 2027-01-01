@@ -1,0 +1,35 @@
+// SPDX-License-Identifier: Apache-2.0 OR MIT
+// Copyright 2026 Hottub, Inc.
+//
+// Zero-allocation (`@budget(max_heap_allocs: 0)`) Heart Harmonic Pod attaching
+// to Harmonic's `measure.text.v1` seam (`surf://pods`, `caps: []`, zero imports).
+
+namespace heart.cartridge.pod_reading_time
+
+/// Harmonic `measure.text.v1` seam export: `evaluate(ptr: i32, len: i32) -> i32`.
+@budget(max_heap_allocs: 0)
+@export("evaluate")
+pub fn evaluate(input: [u8]) -> i32 {
+    heart.harmonic.estimate_reading_minutes(input)
+}
+
+/// Keep-alive link anchor trimmed automatically by `heart seal-wasm --trim-alloc`.
+@budget(max_heap_allocs: 0)
+@export("heart_pod_reading_time_root")
+pub fn root(flag: u32) -> u32 {
+    if flag == 0x4850_5254u32 {
+        let sample: [u8; 5] = [0x68u8, 0x65u8, 0x61u8, 0x72u8, 0x74u8]
+        let _ = evaluate(sample)
+    }
+    0x4850_5254u32
+}
+
+test "Heart measure.text.v1 reading-time pod computes minutes cleanly offline" {
+    let empty: [u8; 0] = []
+    assert evaluate(empty) == 0i32
+    let short_txt: [u8; 11] = [
+        0x68u8, 0x65u8, 0x61u8, 0x72u8, 0x74u8, 0x20u8,
+        0x77u8, 0x6Fu8, 0x72u8, 0x6Bu8, 0x73u8,
+    ]
+    assert evaluate(short_txt) == 1i32
+}

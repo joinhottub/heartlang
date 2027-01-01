@@ -1,0 +1,43 @@
+// SPDX-License-Identifier: Apache-2.0 OR MIT
+// Copyright 2026 Hottub, Inc.
+//
+// Zero-allocation (`@budget(max_heap_allocs: 0)`) Heart Harmonic Pod attaching
+// to Harmonic's `transform.text.v1` seam (`surf://pods`, `caps: []`, zero imports).
+
+namespace heart.cartridge.pod_strip_trackers
+
+/// Harmonic `transform.text.v1` seam export: `transform(ptr: i32, len: i32, out: i32, cap: i32) -> i32`.
+@budget(max_heap_allocs: 0)
+@export("transform")
+pub fn transform(input: [u8], mut out: [u8]) -> i32 {
+    heart.harmonic.strip_url_trackers_into(input, mut out)
+}
+
+/// Keep-alive link anchor trimmed automatically by `heart seal-wasm --trim-alloc`.
+@budget(max_heap_allocs: 0)
+@export("heart_pod_strip_trackers_root")
+pub fn root(flag: u32) -> u32 {
+    if flag == 0x4850_5354u32 {
+        let sample: [u8; 4] = [0x61u8, 0x3Fu8, 0x73u8, 0x69u8]
+        let out: [u8; 8] = [0u8; 8]
+        let _ = transform(sample, mut out)
+    }
+    0x4850_5354u32
+}
+
+test "Heart transform.text.v1 strip-trackers pod cleans URLs with size-probe safety" {
+    // `https://h.co/?utm_id=1&k=2` (26 B) -> `https://h.co/?k=2` (17 B)
+    let raw: [u8; 26] = [
+        0x68u8, 0x74u8, 0x74u8, 0x70u8, 0x73u8, 0x3Au8, 0x2Fu8, 0x2Fu8,
+        0x68u8, 0x2Eu8, 0x63u8, 0x6Fu8, 0x2Fu8, 0x3Fu8,
+        0x75u8, 0x74u8, 0x6Du8, 0x5Fu8, 0x69u8, 0x64u8, 0x3Du8, 0x31u8, 0x26u8,
+        0x6Bu8, 0x3Du8, 0x32u8,
+    ]
+    let short_buf: [u8; 4] = [0x44u8; 4]
+    assert transform(raw, mut short_buf) == 17i32
+    assert short_buf[0] == 0x44u8
+
+    let full_buf: [u8; 32] = [0u8; 32]
+    assert transform(raw, mut full_buf) == 17i32
+    assert full_buf[13] == 0x3Fu8 && full_buf[14] == 0x6Bu8 && full_buf[16] == 0x32u8
+}

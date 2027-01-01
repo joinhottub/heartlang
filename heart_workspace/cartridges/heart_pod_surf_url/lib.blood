@@ -1,0 +1,45 @@
+// SPDX-License-Identifier: Apache-2.0 OR MIT
+// Copyright 2026 Hottub, Inc.
+//
+// Zero-allocation (`@budget(max_heap_allocs: 0)`) Heart Harmonic Pod attaching
+// to Harmonic's `transform.text.v1` seam (`surf://pods`, `caps: []`, zero imports).
+//
+// Heart lowers `(input: [u8], mut out: [u8]) -> i32` to
+// `transform(ptr: i32, len: i32, out: i32, cap: i32) -> i32`, matching
+// `hottub_wasm_core::point::Point::TransformText` with ZERO guest `unsafe`.
+
+namespace heart.cartridge.pod_surf_url
+
+/// Harmonic `transform.text.v1` seam export: `transform(ptr: i32, len: i32, out: i32, cap: i32) -> i32`.
+@budget(max_heap_allocs: 0)
+@export("transform")
+pub fn transform(input: [u8], mut out: [u8]) -> i32 {
+    heart.harmonic.project_surf_url_into(input, mut out)
+}
+
+/// Keep-alive link anchor trimmed automatically by `heart seal-wasm --trim-alloc`.
+@budget(max_heap_allocs: 0)
+@export("heart_pod_surf_url_root")
+pub fn root(flag: u32) -> u32 {
+    if flag == 0x4850_5355u32 {
+        let sample: [u8; 4] = [0x73u8, 0x75u8, 0x72u8, 0x66u8]
+        let out: [u8; 8] = [0u8; 8]
+        let _ = transform(sample, mut out)
+    }
+    0x4850_5355u32
+}
+
+test "Heart transform.text.v1 surf-url pod projects internal URLs with size-probe safety" {
+    let raw: [u8; 22] = [
+        0x63u8, 0x68u8, 0x72u8, 0x6Fu8, 0x6Du8, 0x65u8, 0x3Au8, 0x2Fu8, 0x2Fu8,
+        0x73u8, 0x75u8, 0x72u8, 0x66u8, 0x2Du8,
+        0x73u8, 0x65u8, 0x74u8, 0x74u8, 0x69u8, 0x6Eu8, 0x67u8, 0x73u8,
+    ]
+    let short_buf: [u8; 5] = [0x55u8; 5]
+    assert transform(raw, mut short_buf) == 15i32
+    assert short_buf[0] == 0x55u8
+
+    let full_buf: [u8; 32] = [0u8; 32]
+    assert transform(raw, mut full_buf) == 15i32
+    assert full_buf[0] == 0x73u8 && full_buf[6] == 0x2Fu8 && full_buf[7] == 0x73u8
+}

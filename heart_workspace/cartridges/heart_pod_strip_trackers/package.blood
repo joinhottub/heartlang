@@ -1,0 +1,16 @@
+/// Zero-allocation Heart `wasm32` Harmonic Pod (`transform.text.v1`, `caps: []`).
+///
+/// Strips cross-site tracking query parameters (`utm_*`, `fbclid`, `gclid`,
+/// `mc_cid`, `mc_eid`, `igshid`, `si`, `ref_src`, etc.) while keeping clean
+/// query parameters and fragments intact.
+Package {
+    name: "heart_pod_strip_trackers"
+    version: "0.1.0"
+    entry: "heart.cartridge.pod_strip_trackers.root"
+    deps: [
+        Dep { name: "heart_harmonic", caps: [] },
+    ]
+    caps: []
+    test_caps: []
+    ffi: Ffi { symbols: ["transform", "heart_pod_strip_trackers_root"] }
+}

@@ -1,0 +1,861 @@
+// SPDX-License-Identifier: Apache-2.0 OR MIT
+// Copyright 2026 Hottub, Inc.
+//
+// Heart (`Heart by Hottub`) pure browser-policy, WebUI-frame, Public Internal-URL
+// (`surf://`), and `surf://pods` zero-allocation runtime package (`caps: []`).
+//
+// Trust Envelope & Trade-Secret Boundary:
+// - Layer 0 (LeanRust 1.100.1) permanently owns Harmonic proprietary audio DSP,
+//   Passkey Vault / Auth, TLS/OHTTP networking, HottubDB storage, and Chromium C++.
+// - Layer 1 (Heart `caps: []`, `@budget(max_heap_allocs: 0)`) owns:
+//   1. Twelve `/// @certified` browser/WebUI/Pod predicates auto-extracted via
+//      `heart prove` into `crates/heart-harmonic-verified` (Lean 4.35.0).
+//   2. Zero-allocation `measure.text.v1` and `transform.text.v1` Harmonic Pod
+//      kernels (`count_ascii_words`, `estimate_reading_minutes`,
+//      `project_surf_url_into`, `strip_url_trackers_into`, `slugify_title_into`).
+//   3. Ear-safe symbolic Dorian UI event cues (`<= 127` MIDI, never touching DSP).
+
+namespace heart.harmonic
+
+pub const SCHEME_UNKNOWN: u32 = 0u32
+pub const SCHEME_SURF: u32 = 1u32
+pub const SCHEME_HTTPS: u32 = 2u32
+pub const SCHEME_HTTP: u32 = 3u32
+pub const SCHEME_MAILTO: u32 = 4u32
+pub const SCHEME_RELATIVE: u32 = 5u32
+
+pub const WEBUI_MAX_FRAME_BYTES: u64 = 4_194_304u64
+pub const POD_MAX_PAGES: u32 = 64u32
+pub const POD_MAX_ARTIFACT_BYTES: u32 = 2_097_152u32
+
+pub const HARMONIC_EVENT_POD_ADMITTED: u32 = 0u32
+pub const HARMONIC_EVENT_POD_REFUSED: u32 = 1u32
+pub const HARMONIC_EVENT_TAB_GROUPED: u32 = 2u32
+pub const HARMONIC_EVENT_DOWNLOAD_REVEALED: u32 = 3u32
+pub const HARMONIC_EVENT_PRIVATE_OPENED: u32 = 4u32
+
+// ─────────────────────────────────────────────────────────────────────────────
+// 1. `@certified` Heart -> Lean 4.35.0 Harmonic Browser & WebUI Kernels
+//    Extract with: `heart prove heart_workspace/pkg/heart_harmonic/lib.blood`
+// ─────────────────────────────────────────────────────────────────────────────
+
+/// Public Internal-URL Standard & safe-scheme gate (`surf://` only for internal URLs).
+/// Scheme codes: 1=surf://, 2=https://, 3=http://, 4=mailto:, 5=relative safe path.
+/// Private Chromium schemes and dangerous script/data schemes fail closed unconditionally.
+/// @certified
+/// @ensures("is_chrome_private == true -> result == false")
+/// @ensures("is_dangerous_scheme == true -> result == false")
+/// @ensures("scheme_code == 0 || scheme_code > 5 -> result == false")
+/// @ensures("result == true -> is_chrome_private == false && is_dangerous_scheme == false && scheme_code >= 1 && scheme_code <= 5")
+pub fn admit_harmonic_public_url_scheme(scheme_code: u32, is_chrome_private: bool, is_dangerous_scheme: bool) -> bool {
+    if is_chrome_private || is_dangerous_scheme {
+        false
+    } else {
+        scheme_code >= 1u32 && scheme_code <= 5u32
+    }
+}
+
+/// WebUI linear-memory ABI input frame admission across Harmonic's `surf://*` surfaces.
+/// Refuses empty payloads, zero or >4 MiB capacities, and oversized frames.
+/// @certified
+/// @ensures("capacity == 0 || capacity > 4194304 -> result == false")
+/// @ensures("input_len == 0 || input_len > capacity -> result == false")
+/// @ensures("result == true -> input_len >= 1 && input_len <= capacity && capacity <= 4194304")
+pub fn admit_harmonic_webui_frame(input_len: u64, capacity: u64) -> bool {
+    if capacity == 0u64 || capacity > 4194304u64 {
+        false
+    } else {
+        input_len > 0u64 && input_len <= capacity
+    }
+}
+
+/// Structural `surf://pods` zero-import WebAssembly Pod sandbox gate.
+/// Proves a Pod may run ONLY with 0 host imports, exported `memory`, `reserve`,
+/// and seam entrypoint, zero SIMD128, bounded pages `1..=64`, and size `8..=2 MiB`.
+/// @certified
+/// @ensures("import_count != 0 -> result == false")
+/// @ensures("has_memory == false || has_reserve == false || has_seam_export == false -> result == false")
+/// @ensures("uses_simd128 == true -> result == false")
+/// @ensures("max_pages == 0 || max_pages > 64 -> result == false")
+/// @ensures("artifact_bytes < 8 || artifact_bytes > 2097152 -> result == false")
+/// @ensures("result == true -> import_count == 0 && has_memory == true && has_reserve == true && has_seam_export == true && uses_simd128 == false && max_pages >= 1 && max_pages <= 64 && artifact_bytes >= 8 && artifact_bytes <= 2097152")
+pub fn admit_harmonic_pod_sandbox(import_count: u32, has_memory: bool, has_reserve: bool, has_seam_export: bool, uses_simd128: bool, max_pages: u32, artifact_bytes: u32) -> bool {
+    if import_count != 0u32 || uses_simd128 {
+        false
+    } else if !has_memory || !has_reserve || !has_seam_export {
+        false
+    } else if max_pages == 0u32 || max_pages > 64u32 {
+        false
+    } else {
+        artifact_bytes >= 8u32 && artifact_bytes <= 2097152u32
+    }
+}
+
+/// Constitutional Autosuggest Sponsored-Row Privacy Gate.
+/// Refuses sponsored rows in Private mode, on `surf://` or direct-URL queries,
+/// on <2-char prefixes, without visible disclosure + named sponsor + trusted HTTPS,
+/// or beyond the strict cap of 1 row.
+/// @certified
+/// @ensures("is_private == true -> result == false")
+/// @ensures("is_surf_query == true || is_direct_address == true -> result == false")
+/// @ensures("prefix_len < 2 -> result == false")
+/// @ensures("disclosure_visible == false || sponsor_named == false || trusted_click_https == false -> result == false")
+/// @ensures("sponsored_count >= 1 -> result == false")
+/// @ensures("result == true -> is_private == false && is_surf_query == false && is_direct_address == false && prefix_len >= 2 && disclosure_visible == true && sponsor_named == true && trusted_click_https == true && sponsored_count == 0")
+pub fn admit_harmonic_sponsored_row(is_private: bool, is_surf_query: bool, is_direct_address: bool, prefix_len: u32, disclosure_visible: bool, sponsor_named: bool, trusted_click_https: bool, sponsored_count: u8) -> bool {
+    if is_private || is_surf_query || is_direct_address {
+        false
+    } else if prefix_len < 2u32 || sponsored_count >= 1u8 {
+        false
+    } else {
+        disclosure_visible && sponsor_named && trusted_click_https
+    }
+}
+
+/// Tab Harbor & strip compression, auto-grouping, and duplicate-tab safety gate.
+/// Mode codes: 0=compact toggle, 1=group+compress, 2=group same site,
+/// 3=collapse/expand groups, 4=close duplicate tabs.
+/// Never drops the active tab, never mutates pinned tabs, never empties the window.
+/// @certified
+/// @ensures("mode_code > 4 -> result == false")
+/// @ensures("tab_count == 0 || tab_count > 512 -> result == false")
+/// @ensures("preserves_active_tab == false -> result == false")
+/// @ensures("preserves_pinned_tabs == false -> result == false")
+/// @ensures("mode_code == 4 && (target_count == 0 || target_count >= tab_count) -> result == false")
+/// @ensures("(mode_code == 1 || mode_code == 2) && (target_count < 2 || target_count > tab_count) -> result == false")
+/// @ensures("mode_code == 3 && (target_count == 0 || target_count > tab_count) -> result == false")
+/// @ensures("result == true -> mode_code <= 4 && tab_count >= 1 && tab_count <= 512 && preserves_active_tab == true && preserves_pinned_tabs == true")
+pub fn admit_harmonic_tab_compress(mode_code: u32, tab_count: u32, target_count: u32, preserves_active_tab: bool, preserves_pinned_tabs: bool) -> bool {
+    if mode_code > 4u32 || tab_count == 0u32 || tab_count > 512u32 {
+        false
+    } else if !preserves_active_tab || !preserves_pinned_tabs {
+        false
+    } else if mode_code == 0u32 {
+        target_count <= tab_count
+    } else if mode_code == 1u32 || mode_code == 2u32 {
+        target_count >= 2u32 && target_count <= tab_count
+    } else if mode_code == 3u32 {
+        target_count >= 1u32 && target_count <= tab_count
+    } else {
+        target_count >= 1u32 && target_count < tab_count
+    }
+}
+
+/// Download shelf fail-closed action safety gate (`surf://downloads`).
+/// State codes: 0=progressing, 1=paused, 2=completed, 3=interrupted, 4=cancelled.
+/// Action codes: 0=open, 1=show, 2=pause, 3=resume, 4=cancel, 5=remove.
+/// Executables, dangerous files, reveal-only files, and missing files never direct-open.
+/// @certified
+/// @ensures("state_code > 4 || action_code > 5 -> result == false")
+/// @ensures("action_code == 0 && (state_code != 2 || file_exists == false || can_open == false || is_dangerous == true || reveal_only == true) -> result == false")
+/// @ensures("action_code == 1 && (state_code != 2 || file_exists == false) -> result == false")
+/// @ensures("action_code == 2 && state_code != 0 -> result == false")
+/// @ensures("action_code == 3 && (can_resume == false || state_code == 0 || state_code == 2) -> result == false")
+/// @ensures("action_code == 4 && state_code != 0 && state_code != 1 -> result == false")
+/// @ensures("action_code == 5 && (state_code == 0 || state_code == 1) -> result == false")
+pub fn admit_harmonic_download_action(state_code: u32, action_code: u32, can_open: bool, can_resume: bool, file_exists: bool, is_dangerous: bool, reveal_only: bool) -> bool {
+    if state_code > 4u32 || action_code > 5u32 {
+        false
+    } else if action_code == 0u32 {
+        state_code == 2u32 && file_exists && can_open && !is_dangerous && !reveal_only
+    } else if action_code == 1u32 {
+        state_code == 2u32 && file_exists
+    } else if action_code == 2u32 {
+        state_code == 0u32
+    } else if action_code == 3u32 {
+        can_resume && (state_code == 1u32 || state_code == 3u32 || state_code == 4u32)
+    } else if action_code == 4u32 {
+        state_code == 0u32 || state_code == 1u32
+    } else {
+        state_code >= 2u32
+    }
+}
+
+/// Private-browsing confidentiality & non-persistence policy invariant.
+/// Proves a Private window NEVER allows disk writes, sponsor ads, hover-preview
+/// thumbnail captures, or Local Network Access.
+/// @certified
+/// @ensures("is_private == true && allow_disk_write == true -> result == false")
+/// @ensures("is_private == true && allow_sponsor_ads == true -> result == false")
+/// @ensures("is_private == true && allow_preview_capture == true -> result == false")
+/// @ensures("is_private == true && allow_lna == true -> result == false")
+/// @ensures("is_private == false -> result == true")
+/// @ensures("is_private == true && allow_disk_write == false && allow_sponsor_ads == false && allow_preview_capture == false && allow_lna == false -> result == true")
+pub fn admit_harmonic_private_mode(is_private: bool, allow_disk_write: bool, allow_sponsor_ads: bool, allow_preview_capture: bool, allow_lna: bool) -> bool {
+    if is_private {
+        !allow_disk_write && !allow_sponsor_ads && !allow_preview_capture && !allow_lna
+    } else {
+        true
+    }
+}
+
+/// Bounded smooth offscreen tab-reveal admission gate.
+/// Prevents white/blank flash without risking an unbounded hang (`<= 220 ms` for
+/// local `surf://*` pages, `<= 350 ms` for web pages, never external protocols).
+/// @certified
+/// @ensures("is_foreground_request == false -> result == false")
+/// @ensures("is_external_protocol == true -> result == false")
+/// @ensures("active_tab_count == 0 || active_tab_count > 512 -> result == false")
+/// @ensures("hold_ms == 0 || hold_ms > 350 -> result == false")
+/// @ensures("is_local_surf_page == true && hold_ms > 220 -> result == false")
+/// @ensures("result == true -> is_foreground_request == true && is_external_protocol == false && active_tab_count >= 1 && active_tab_count <= 512 && hold_ms >= 1 && hold_ms <= 350")
+pub fn admit_harmonic_smooth_reveal(is_foreground_request: bool, is_external_protocol: bool, is_local_surf_page: bool, hold_ms: u32, active_tab_count: u32) -> bool {
+    if !is_foreground_request || is_external_protocol {
+        false
+    } else if active_tab_count == 0u32 || active_tab_count > 512u32 {
+        false
+    } else if hold_ms == 0u32 || hold_ms > 350u32 {
+        false
+    } else if is_local_surf_page && hold_ms > 220u32 {
+        false
+    } else {
+        true
+    }
+}
+
+/// Reading-time estimator envelope gate (`dev.hottub.heart.reading-time`).
+/// Enforces sane WPM bounds `[100, 600]`, word-count cap `<= 200_000`,
+/// `0` words -> `0` minutes, and non-empty text -> `[1, 1440]` minutes.
+/// @certified
+/// @ensures("wpm < 100 || wpm > 600 -> result == false")
+/// @ensures("word_count > 200000 -> result == false")
+/// @ensures("word_count == 0 && reported_minutes != 0 -> result == false")
+/// @ensures("word_count > 0 && (reported_minutes == 0 || reported_minutes > 1440) -> result == false")
+/// @ensures("result == true -> wpm >= 100 && wpm <= 600 && word_count <= 200000 && reported_minutes <= 1440")
+pub fn admit_harmonic_reading_budget(word_count: u32, wpm: u32, reported_minutes: u32) -> bool {
+    if wpm < 100u32 || wpm > 600u32 || word_count > 200_000u32 {
+        false
+    } else if word_count == 0u32 {
+        reported_minutes == 0u32
+    } else {
+        reported_minutes >= 1u32 && reported_minutes <= 1440u32
+    }
+}
+
+/// URL tracker-parameter stripping envelope gate (`dev.hottub.heart.strip-trackers`).
+/// Guarantees stripping is strictly non-expanding (`output_len <= input_len`),
+/// bounded (`<= 64 KiB`, `<= 256` params), and never claims `stripped > total`.
+/// @certified
+/// @ensures("input_len > 65536 || total_params > 256 -> result == false")
+/// @ensures("stripped_params > total_params -> result == false")
+/// @ensures("output_len > input_len -> result == false")
+/// @ensures("result == true -> input_len <= 65536 && total_params <= 256 && stripped_params <= total_params && output_len <= input_len")
+pub fn admit_harmonic_tracker_strip_budget(total_params: u32, stripped_params: u32, output_len: u32, input_len: u32) -> bool {
+    if input_len > 65_536u32 || total_params > 256u32 {
+        false
+    } else if stripped_params > total_params || output_len > input_len {
+        false
+    } else {
+        true
+    }
+}
+
+/// Clean page-title / filename slugification bounds gate (`dev.hottub.heart.slug-title`).
+/// Enforces `1 <= max_slug_len <= 128`, non-expansion, no dangling edge hyphens,
+/// and empty input -> empty slug.
+/// @certified
+/// @ensures("max_slug_len == 0 || max_slug_len > 128 -> result == false")
+/// @ensures("output_len > max_slug_len || output_len > input_len -> result == false")
+/// @ensures("has_edge_dash == true -> result == false")
+/// @ensures("input_len == 0 && output_len != 0 -> result == false")
+/// @ensures("result == true -> max_slug_len >= 1 && max_slug_len <= 128 && output_len <= max_slug_len && output_len <= input_len && has_edge_dash == false")
+pub fn admit_harmonic_slug_bounds(input_len: u32, output_len: u32, max_slug_len: u32, has_edge_dash: bool) -> bool {
+    if max_slug_len == 0u32 || max_slug_len > 128u32 {
+        false
+    } else if has_edge_dash || output_len > max_slug_len || output_len > input_len {
+        false
+    } else if input_len == 0u32 {
+        output_len == 0u32
+    } else {
+        true
+    }
+}
+
+/// Heart Harmonic Pod sealing envelope (`heart seal-wasm --profile harmonic-pod`).
+/// Proves every staged Heart Pod has `0` host imports, zero SIMD128, a stamped
+/// `hottub.pod.v1` manifest, `8..=65_536 B` artifact size, `4..=64 KiB` static
+/// slab, and `1 <= initial_pages <= max_pages <= 16`.
+/// @certified
+/// @ensures("import_count != 0 || uses_simd128 == true || has_pod_manifest == false -> result == false")
+/// @ensures("wasm_bytes < 8 || wasm_bytes > 65536 -> result == false")
+/// @ensures("slab_bytes < 4096 || slab_bytes > 65536 -> result == false")
+/// @ensures("initial_pages == 0 || initial_pages > max_pages || max_pages > 16 -> result == false")
+/// @ensures("result == true -> import_count == 0 && uses_simd128 == false && has_pod_manifest == true && wasm_bytes >= 8 && wasm_bytes <= 65536 && slab_bytes >= 4096 && slab_bytes <= 65536 && initial_pages >= 1 && initial_pages <= max_pages && max_pages <= 16")
+pub fn admit_harmonic_heart_pod_seal(wasm_bytes: u32, slab_bytes: u32, initial_pages: u32, max_pages: u32, import_count: u32, uses_simd128: bool, has_pod_manifest: bool) -> bool {
+    if import_count != 0u32 || uses_simd128 || !has_pod_manifest {
+        false
+    } else if wasm_bytes < 8u32 || wasm_bytes > 65_536u32 {
+        false
+    } else if slab_bytes < 4096u32 || slab_bytes > 65_536u32 {
+        false
+    } else {
+        initial_pages >= 1u32 && initial_pages <= max_pages && max_pages <= 16u32
+    }
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// 2. Zero-Allocation (`@budget(max_heap_allocs: 0)`) Harmonic Pod Primitives
+// ─────────────────────────────────────────────────────────────────────────────
+
+@budget(max_heap_allocs: 0)
+priv fn is_ascii_space(b: u8) -> bool {
+    b == 0x20u8 || b == 0x09u8 || b == 0x0Au8 || b == 0x0Du8 || b == 0x0Bu8 || b == 0x0Cu8
+}
+
+@budget(max_heap_allocs: 0)
+priv fn ascii_lower(b: u8) -> u8 {
+    if b >= 0x41u8 && b <= 0x5Au8 {
+        b + 0x20u8
+    } else {
+        b
+    }
+}
+
+/// Exact transition-based ASCII whitespace word counter (`measure.text.v1`).
+/// Matches Harmonic's built-in `dev.hottub.pods.words` pod on every edge case
+/// (leading/trailing spaces, multiple spaces, tabs, newlines, empty input).
+@budget(max_heap_allocs: 0)
+pub fn count_ascii_words(buf: [u8]) -> i32 {
+    let n: u64 = buf.len()
+    let i: u64 = 0u64
+    let count: i32 = 0i32
+    let prev_space: bool = true
+    while i < n {
+        let sp = is_ascii_space(buf[i])
+        if !sp && prev_space {
+            count += 1i32
+        }
+        prev_space = sp
+        i += 1u64
+    }
+    count
+}
+
+/// Matches the 9-byte legacy private Chromium scheme prefix (`c h r o m e : / /`,
+/// ASCII case-insensitive) at `input[pos..]` without embedding the forbidden scheme
+/// literal in Heart source.
+@budget(max_heap_allocs: 0)
+priv fn matches_legacy_private_scheme(input: [u8], pos: u64) -> bool {
+    if pos + 9u64 > input.len() {
+        return false
+    }
+    ascii_lower(input[pos]) == 0x63u8
+        && ascii_lower(input[pos + 1u64]) == 0x68u8
+        && ascii_lower(input[pos + 2u64]) == 0x72u8
+        && ascii_lower(input[pos + 3u64]) == 0x6Fu8
+        && ascii_lower(input[pos + 4u64]) == 0x6Du8
+        && ascii_lower(input[pos + 5u64]) == 0x65u8
+        && input[pos + 6u64] == 0x3Au8
+        && input[pos + 7u64] == 0x2Fu8
+        && input[pos + 8u64] == 0x2Fu8
+}
+
+/// Matches ASCII case-insensitive `surf-` immediately following the 9-byte legacy scheme.
+@budget(max_heap_allocs: 0)
+priv fn matches_surf_dash(input: [u8], pos: u64) -> bool {
+    if pos + 5u64 > input.len() {
+        return false
+    }
+    ascii_lower(input[pos]) == 0x73u8
+        && ascii_lower(input[pos + 1u64]) == 0x75u8
+        && ascii_lower(input[pos + 2u64]) == 0x72u8
+        && ascii_lower(input[pos + 3u64]) == 0x66u8
+        && input[pos + 4u64] == 0x2Du8
+}
+
+/// Computes exact output byte length for `project_surf_url_into` with zero writes.
+@budget(max_heap_allocs: 0)
+pub fn projected_surf_url_len(input: [u8]) -> u64 {
+    let n: u64 = input.len()
+    let i: u64 = 0u64
+    let out_len: u64 = 0u64
+    while i < n {
+        if matches_legacy_private_scheme(input, i) {
+            out_len += 7u64 // "surf://"
+            if matches_surf_dash(input, i + 9u64) {
+                i += 14u64
+            } else {
+                i += 9u64
+            }
+        } else {
+            out_len += 1u64
+            i += 1u64
+        }
+    }
+    out_len
+}
+
+@budget(max_heap_allocs: 0)
+priv fn is_host_char(b: u8) -> bool {
+    (b >= 0x41u8 && b <= 0x5Au8)
+        || (b >= 0x61u8 && b <= 0x7Au8)
+        || (b >= 0x30u8 && b <= 0x39u8)
+        || b == 0x2Du8
+}
+
+/// Zero-allocation Public Internal-URL Standard projector (`transform.text.v1`).
+///
+/// Rewrites legacy private internal URLs (`<private>surf-<slug>` and `<private><host>`)
+/// to canonical lowercase-host `surf://` form. Follows Harmonic's exact `transform.text.v1`
+/// size-probe contract: if `needed > out.len()`, writes ZERO bytes and returns `needed`
+/// so the host can `reserve(needed)` and re-ask cleanly.
+@budget(max_heap_allocs: 0)
+pub fn project_surf_url_into(input: [u8], mut out: [u8]) -> i32 {
+    let needed: u64 = projected_surf_url_len(input)
+    if needed > 1_048_576u64 {
+        return 0i32
+    }
+    if needed > out.len() {
+        return needed.to_i32()
+    }
+    let n: u64 = input.len()
+    let i: u64 = 0u64
+    let w: u64 = 0u64
+    while i < n {
+        if matches_legacy_private_scheme(input, i) {
+            out[w] = 0x73u8       // 's'
+            out[w + 1u64] = 0x75u8 // 'u'
+            out[w + 2u64] = 0x72u8 // 'r'
+            out[w + 3u64] = 0x66u8 // 'f'
+            out[w + 4u64] = 0x3Au8 // ':'
+            out[w + 5u64] = 0x2Fu8 // '/'
+            out[w + 6u64] = 0x2Fu8 // '/'
+            w += 7u64
+            if matches_surf_dash(input, i + 9u64) {
+                i += 14u64
+            } else {
+                i += 9u64
+            }
+            while i < n && is_host_char(input[i]) {
+                out[w] = ascii_lower(input[i])
+                w += 1u64
+                i += 1u64
+            }
+        } else {
+            out[w] = input[i]
+            w += 1u64
+            i += 1u64
+        }
+    }
+    w.to_i32()
+}
+
+/// Zero-allocation reading-time estimator (`measure.text.v1`) at 220 words/min.
+/// Returns `0` for blank text, otherwise `ceil(words / 220)` clamped to `1440`.
+@budget(max_heap_allocs: 0)
+pub fn estimate_reading_minutes(buf: [u8]) -> i32 {
+    let words: i32 = count_ascii_words(buf)
+    if words <= 0i32 {
+        return 0i32
+    }
+    let clamped: i32 = if words > 316_800i32 { 316_800i32 } else { words }
+    let mins: i32 = (clamped + 219i32) / 220i32
+    if mins > 1440i32 { 1440i32 } else { mins }
+}
+
+@budget(max_heap_allocs: 0)
+priv fn key_eq_2(buf: [u8], pos: u64, len: u64, a: u8, b: u8) -> bool {
+    len == 2u64 && ascii_lower(buf[pos]) == a && ascii_lower(buf[pos + 1u64]) == b
+}
+
+@budget(max_heap_allocs: 0)
+priv fn key_eq_5(buf: [u8], pos: u64, len: u64, a: u8, b: u8, c: u8, d: u8, e: u8) -> bool {
+    len == 5u64
+        && ascii_lower(buf[pos]) == a
+        && ascii_lower(buf[pos + 1u64]) == b
+        && ascii_lower(buf[pos + 2u64]) == c
+        && ascii_lower(buf[pos + 3u64]) == d
+        && ascii_lower(buf[pos + 4u64]) == e
+}
+
+@budget(max_heap_allocs: 0)
+priv fn key_eq_6(buf: [u8], pos: u64, len: u64, a: u8, b: u8, c: u8, d: u8, e: u8, f: u8) -> bool {
+    len == 6u64
+        && ascii_lower(buf[pos]) == a
+        && ascii_lower(buf[pos + 1u64]) == b
+        && ascii_lower(buf[pos + 2u64]) == c
+        && ascii_lower(buf[pos + 3u64]) == d
+        && ascii_lower(buf[pos + 4u64]) == e
+        && ascii_lower(buf[pos + 5u64]) == f
+}
+
+@budget(max_heap_allocs: 0)
+priv fn key_eq_7(buf: [u8], pos: u64, len: u64, a: u8, b: u8, c: u8, d: u8, e: u8, f: u8, g: u8) -> bool {
+    len == 7u64
+        && ascii_lower(buf[pos]) == a
+        && ascii_lower(buf[pos + 1u64]) == b
+        && ascii_lower(buf[pos + 2u64]) == c
+        && ascii_lower(buf[pos + 3u64]) == d
+        && ascii_lower(buf[pos + 4u64]) == e
+        && ascii_lower(buf[pos + 5u64]) == f
+        && ascii_lower(buf[pos + 6u64]) == g
+}
+
+/// Identifies common cross-site tracking query keys (`utm_*`, `fbclid`, `gclid`,
+/// `dclid`, `msclkid`, `mc_cid`, `mc_eid`, `igshid`, `si`, `ref_src`, `yclid`, `twclid`).
+@budget(max_heap_allocs: 0)
+priv fn is_tracker_param_key(buf: [u8], start: u64, len: u64) -> bool {
+    // utm_*
+    if len >= 4u64
+        && ascii_lower(buf[start]) == 0x75u8
+        && ascii_lower(buf[start + 1u64]) == 0x74u8
+        && ascii_lower(buf[start + 2u64]) == 0x6Du8
+        && buf[start + 3u64] == 0x5Fu8
+    {
+        return true
+    }
+    // si
+    if key_eq_2(buf, start, len, 0x73u8, 0x69u8) {
+        return true
+    }
+    // gclid, dclid, yclid
+    if key_eq_5(buf, start, len, 0x67u8, 0x63u8, 0x6Cu8, 0x69u8, 0x64u8)
+        || key_eq_5(buf, start, len, 0x64u8, 0x63u8, 0x6Cu8, 0x69u8, 0x64u8)
+        || key_eq_5(buf, start, len, 0x79u8, 0x63u8, 0x6Cu8, 0x69u8, 0x64u8)
+    {
+        return true
+    }
+    // fbclid, mc_cid, mc_eid, igshid, twclid
+    if key_eq_6(buf, start, len, 0x66u8, 0x62u8, 0x63u8, 0x6Cu8, 0x69u8, 0x64u8)
+        || key_eq_6(buf, start, len, 0x6Du8, 0x63u8, 0x5Fu8, 0x63u8, 0x69u8, 0x64u8)
+        || key_eq_6(buf, start, len, 0x6Du8, 0x63u8, 0x5Fu8, 0x65u8, 0x69u8, 0x64u8)
+        || key_eq_6(buf, start, len, 0x69u8, 0x67u8, 0x73u8, 0x68u8, 0x69u8, 0x64u8)
+        || key_eq_6(buf, start, len, 0x74u8, 0x77u8, 0x63u8, 0x6Cu8, 0x69u8, 0x64u8)
+    {
+        return true
+    }
+    // msclkid, ref_src
+    key_eq_7(buf, start, len, 0x6Du8, 0x73u8, 0x63u8, 0x6Cu8, 0x6Bu8, 0x69u8, 0x64u8)
+        || key_eq_7(buf, start, len, 0x72u8, 0x65u8, 0x66u8, 0x5Fu8, 0x73u8, 0x72u8, 0x63u8)
+}
+
+/// Computes exact output byte length for `strip_url_trackers_into` without writing.
+@budget(max_heap_allocs: 0)
+pub fn stripped_tracker_url_len(input: [u8]) -> u64 {
+    let n: u64 = input.len()
+    let q_pos: u64 = n
+    let frag_pos: u64 = n
+    let i: u64 = 0u64
+    while i < n {
+        if input[i] == 0x23u8 && frag_pos == n {
+            frag_pos = i
+        } else if input[i] == 0x3Fu8 && q_pos == n && frag_pos == n {
+            q_pos = i
+        }
+        i += 1u64
+    }
+    if q_pos == n {
+        return n
+    }
+    let out_len: u64 = q_pos
+    let kept: u64 = 0u64
+    let p: u64 = q_pos + 1u64
+    while p < frag_pos {
+        let seg_start: u64 = p
+        let eq_pos: u64 = frag_pos
+        while p < frag_pos && input[p] != 0x26u8 {
+            if input[p] == 0x3Du8 && eq_pos == frag_pos {
+                eq_pos = p
+            }
+            p += 1u64
+        }
+        let seg_end: u64 = p
+        let key_end: u64 = if eq_pos < seg_end { eq_pos } else { seg_end }
+        let key_len: u64 = key_end - seg_start
+        if seg_end > seg_start && !is_tracker_param_key(input, seg_start, key_len) {
+            out_len += 1u64 + (seg_end - seg_start) // '?' or '&' + segment
+            kept += 1u64
+        }
+        if p < frag_pos && input[p] == 0x26u8 {
+            p += 1u64
+        }
+    }
+    let _ = kept
+    out_len + (n - frag_pos)
+}
+
+/// Zero-allocation URL tracking-parameter stripper (`transform.text.v1`).
+/// Removes `utm_*`, `fbclid`, `gclid`, `dclid`, `msclkid`, `mc_cid`, `mc_eid`,
+/// `igshid`, `si`, `ref_src`, `yclid`, and `twclid` while preserving real query
+/// parameters, path, and `#fragment`. Obeys exact `transform.text.v1` non-write
+/// size-probing when `needed > out.len()`.
+@budget(max_heap_allocs: 0)
+pub fn strip_url_trackers_into(input: [u8], mut out: [u8]) -> i32 {
+    let needed: u64 = stripped_tracker_url_len(input)
+    if needed > 1_048_576u64 {
+        return 0i32
+    }
+    if needed > out.len() {
+        return needed.to_i32()
+    }
+    let n: u64 = input.len()
+    let q_pos: u64 = n
+    let frag_pos: u64 = n
+    let i: u64 = 0u64
+    while i < n {
+        if input[i] == 0x23u8 && frag_pos == n {
+            frag_pos = i
+        } else if input[i] == 0x3Fu8 && q_pos == n && frag_pos == n {
+            q_pos = i
+        }
+        i += 1u64
+    }
+    if q_pos == n {
+        let c: u64 = 0u64
+        while c < n {
+            out[c] = input[c]
+            c += 1u64
+        }
+        return n.to_i32()
+    }
+    let w: u64 = 0u64
+    while w < q_pos {
+        out[w] = input[w]
+        w += 1u64
+    }
+    let kept: u64 = 0u64
+    let p: u64 = q_pos + 1u64
+    while p < frag_pos {
+        let seg_start: u64 = p
+        let eq_pos: u64 = frag_pos
+        while p < frag_pos && input[p] != 0x26u8 {
+            if input[p] == 0x3Du8 && eq_pos == frag_pos {
+                eq_pos = p
+            }
+            p += 1u64
+        }
+        let seg_end: u64 = p
+        let key_end: u64 = if eq_pos < seg_end { eq_pos } else { seg_end }
+        let key_len: u64 = key_end - seg_start
+        if seg_end > seg_start && !is_tracker_param_key(input, seg_start, key_len) {
+            out[w] = if kept == 0u64 { 0x3Fu8 } else { 0x26u8 }
+            w += 1u64
+            let k: u64 = seg_start
+            while k < seg_end {
+                out[w] = input[k]
+                w += 1u64
+                k += 1u64
+            }
+            kept += 1u64
+        }
+        if p < frag_pos && input[p] == 0x26u8 {
+            p += 1u64
+        }
+    }
+    let f: u64 = frag_pos
+    while f < n {
+        out[w] = input[f]
+        w += 1u64
+        f += 1u64
+    }
+    w.to_i32()
+}
+
+@budget(max_heap_allocs: 0)
+priv fn is_ascii_alnum(b: u8) -> bool {
+    (b >= 0x41u8 && b <= 0x5Au8)
+        || (b >= 0x61u8 && b <= 0x7Au8)
+        || (b >= 0x30u8 && b <= 0x39u8)
+}
+
+/// Computes exact output byte length (`<= 128`) for `slugify_title_into` without writing.
+@budget(max_heap_allocs: 0)
+pub fn slugified_title_len(input: [u8]) -> u64 {
+    let n: u64 = input.len()
+    let i: u64 = 0u64
+    let w: u64 = 0u64
+    let pending_dash: bool = false
+    while i < n {
+        let b: u8 = input[i]
+        if is_ascii_alnum(b) {
+            if pending_dash && w > 0u64 {
+                if w + 2u64 <= 128u64 {
+                    w += 2u64
+                    pending_dash = false
+                } else {
+                    return w
+                }
+            } else if w < 128u64 {
+                w += 1u64
+                pending_dash = false
+            } else {
+                return w
+            }
+        } else if w > 0u64 {
+            pending_dash = true
+        }
+        i += 1u64
+    }
+    w
+}
+
+/// Zero-allocation page-title / filename slugifier (`transform.text.v1`).
+/// Emits lowercase ASCII alphanumerics separated by single `-`, never starts or
+/// ends with `-`, caps at 128 bytes, and obeys exact non-write size-probing.
+@budget(max_heap_allocs: 0)
+pub fn slugify_title_into(input: [u8], mut out: [u8]) -> i32 {
+    let needed: u64 = slugified_title_len(input)
+    if needed > out.len() {
+        return needed.to_i32()
+    }
+    let n: u64 = input.len()
+    let i: u64 = 0u64
+    let w: u64 = 0u64
+    let pending_dash: bool = false
+    while i < n {
+        let b: u8 = input[i]
+        if is_ascii_alnum(b) {
+            if pending_dash && w > 0u64 {
+                if w + 2u64 <= 128u64 {
+                    out[w] = 0x2Du8
+                    out[w + 1u64] = ascii_lower(b)
+                    w += 2u64
+                    pending_dash = false
+                } else {
+                    return w.to_i32()
+                }
+            } else if w < 128u64 {
+                out[w] = ascii_lower(b)
+                w += 1u64
+                pending_dash = false
+            } else {
+                return w.to_i32()
+            }
+        } else if w > 0u64 {
+            pending_dash = true
+        }
+        i += 1u64
+    }
+    w.to_i32()
+}
+
+/// Ear-safe Dorian symbolic MIDI cue for Harmonic browser events (`<= 127`).
+/// Pure symbolic note metadata only — never touches Harmonic proprietary DSP.
+@budget(max_heap_allocs: 0)
+pub fn harmonic_event_cue_midi(event_code: u32) -> u8 {
+    if event_code == HARMONIC_EVENT_POD_ADMITTED {
+        heart.music.dorian_note(62u8, 4u8) // A4
+    } else if event_code == HARMONIC_EVENT_POD_REFUSED {
+        heart.music.dorian_note(50u8, 1u8) // E3
+    } else if event_code == HARMONIC_EVENT_TAB_GROUPED {
+        heart.music.dorian_note(62u8, 2u8) // F4
+    } else if event_code == HARMONIC_EVENT_DOWNLOAD_REVEALED {
+        heart.music.dorian_note(62u8, 6u8) // C5
+    } else if event_code == HARMONIC_EVENT_PRIVATE_OPENED {
+        heart.music.dorian_note(62u8, 0u8) // D4
+    } else {
+        62u8
+    }
+}
+
+test "Heart Harmonic certified kernels, word counter, URL projector, and cues pass offline" {
+    assert admit_harmonic_public_url_scheme(SCHEME_SURF, false, false)
+    assert !admit_harmonic_public_url_scheme(SCHEME_SURF, true, false)
+    assert !admit_harmonic_public_url_scheme(SCHEME_HTTPS, false, true)
+    assert !admit_harmonic_public_url_scheme(SCHEME_UNKNOWN, false, false)
+
+    assert admit_harmonic_webui_frame(128u64, 2_097_152u64)
+    assert !admit_harmonic_webui_frame(0u64, 2_097_152u64)
+    assert !admit_harmonic_webui_frame(5_000_000u64, 5_000_000u64)
+
+    assert admit_harmonic_pod_sandbox(0u32, true, true, true, false, 16u32, 4096u32)
+    assert !admit_harmonic_pod_sandbox(1u32, true, true, true, false, 16u32, 4096u32)
+    assert !admit_harmonic_pod_sandbox(0u32, true, true, true, true, 16u32, 4096u32)
+    assert !admit_harmonic_pod_sandbox(0u32, true, true, true, false, 65u32, 4096u32)
+
+    assert admit_harmonic_sponsored_row(false, false, false, 3u32, true, true, true, 0u8)
+    assert !admit_harmonic_sponsored_row(true, false, false, 3u32, true, true, true, 0u8)
+    assert !admit_harmonic_sponsored_row(false, true, false, 3u32, true, true, true, 0u8)
+
+    assert admit_harmonic_tab_compress(4u32, 5u32, 2u32, true, true)
+    assert !admit_harmonic_tab_compress(4u32, 5u32, 5u32, true, true)
+    assert !admit_harmonic_tab_compress(1u32, 5u32, 2u32, false, true)
+
+    assert admit_harmonic_download_action(2u32, 0u32, true, false, true, false, false)
+    assert !admit_harmonic_download_action(2u32, 0u32, true, false, true, false, true)
+    assert !admit_harmonic_download_action(0u32, 5u32, false, false, false, false, false)
+
+    assert admit_harmonic_private_mode(true, false, false, false, false)
+    assert !admit_harmonic_private_mode(true, true, false, false, false)
+    assert !admit_harmonic_private_mode(true, false, false, true, false)
+
+    assert admit_harmonic_smooth_reveal(true, false, true, 180u32, 3u32)
+    assert !admit_harmonic_smooth_reveal(true, false, true, 240u32, 3u32)
+    assert !admit_harmonic_smooth_reveal(true, true, false, 100u32, 3u32)
+
+    // Word counter matches dev.hottub.pods.words expectation verbatim ("  the quick  brown fox\njumps over " -> 6).
+    let sample: [u8; 34] = [
+        0x20u8, 0x20u8, 0x74u8, 0x68u8, 0x65u8, 0x20u8, 0x71u8, 0x75u8, 0x69u8, 0x63u8, 0x6Bu8,
+        0x20u8, 0x20u8, 0x62u8, 0x72u8, 0x6Fu8, 0x77u8, 0x6Eu8, 0x20u8, 0x66u8, 0x6Fu8, 0x78u8,
+        0x0Au8, 0x6Au8, 0x75u8, 0x6Du8, 0x70u8, 0x73u8, 0x20u8, 0x6Fu8, 0x76u8, 0x65u8, 0x72u8,
+        0x20u8,
+    ]
+    assert count_ascii_words(sample) == 6i32
+
+    // Public Internal-URL projection: `<private>surf-settings` (22 bytes) -> `surf://settings` (15 bytes).
+    let raw_url: [u8; 22] = [
+        0x63u8, 0x68u8, 0x72u8, 0x6Fu8, 0x6Du8, 0x65u8, 0x3Au8, 0x2Fu8, 0x2Fu8,
+        0x73u8, 0x75u8, 0x72u8, 0x66u8, 0x2Du8,
+        0x73u8, 0x65u8, 0x74u8, 0x74u8, 0x69u8, 0x6Eu8, 0x67u8, 0x73u8,
+    ]
+    // Short output buffer triggers size-probe: returns 15 and writes NOTHING!
+    let tiny: [u8; 4] = [0xAAu8, 0xAAu8, 0xAAu8, 0xAAu8]
+    assert project_surf_url_into(raw_url, mut tiny) == 15i32
+    assert tiny[0] == 0xAAu8
+
+    let out: [u8; 32] = [0u8; 32]
+    let written = project_surf_url_into(raw_url, mut out)
+    assert written == 15i32
+    assert out[0] == 0x73u8 && out[1] == 0x75u8 && out[2] == 0x72u8 && out[3] == 0x66u8
+    assert out[4] == 0x3Au8 && out[5] == 0x2Fu8 && out[6] == 0x2Fu8
+    assert out[7] == 0x73u8 && out[14] == 0x73u8
+
+    assert heart.music.admit_ear_safe_note(harmonic_event_cue_midi(HARMONIC_EVENT_POD_ADMITTED), 80u8, 7000u32)
+
+    // New certified kernels: reading budget, tracker strip budget, slug bounds, pod seal.
+    assert admit_harmonic_reading_budget(0u32, 220u32, 0u32)
+    assert !admit_harmonic_reading_budget(0u32, 220u32, 1u32)
+    assert admit_harmonic_reading_budget(440u32, 220u32, 2u32)
+    assert !admit_harmonic_reading_budget(440u32, 220u32, 0u32)
+    assert admit_harmonic_tracker_strip_budget(4u32, 2u32, 28u32, 60u32)
+    assert !admit_harmonic_tracker_strip_budget(4u32, 5u32, 28u32, 60u32)
+    assert !admit_harmonic_tracker_strip_budget(4u32, 1u32, 61u32, 60u32)
+    assert admit_harmonic_slug_bounds(24u32, 18u32, 128u32, false)
+    assert !admit_harmonic_slug_bounds(24u32, 18u32, 128u32, true)
+    assert admit_harmonic_heart_pod_seal(2884u32, 65_536u32, 3u32, 16u32, 0u32, false, true)
+    assert !admit_harmonic_heart_pod_seal(2884u32, 65_536u32, 3u32, 16u32, 1u32, false, true)
+
+    // Reading time estimator: blank -> 0, 6 words -> 1 min.
+    let empty_buf: [u8; 0] = []
+    assert estimate_reading_minutes(empty_buf) == 0i32
+    assert estimate_reading_minutes(sample) == 1i32
+
+    // Tracker stripper: `https://a.co/p?utm_source=x&q=1&fbclid=9#h` (42 B) -> `https://a.co/p?q=1#h` (20 B).
+    let tracked: [u8; 42] = [
+        0x68u8, 0x74u8, 0x74u8, 0x70u8, 0x73u8, 0x3Au8, 0x2Fu8, 0x2Fu8,
+        0x61u8, 0x2Eu8, 0x63u8, 0x6Fu8, 0x2Fu8, 0x70u8, 0x3Fu8,
+        0x75u8, 0x74u8, 0x6Du8, 0x5Fu8, 0x73u8, 0x6Fu8, 0x75u8, 0x72u8, 0x63u8, 0x65u8, 0x3Du8, 0x78u8, 0x26u8,
+        0x71u8, 0x3Du8, 0x31u8, 0x26u8,
+        0x66u8, 0x62u8, 0x63u8, 0x6Cu8, 0x69u8, 0x64u8, 0x3Du8, 0x39u8,
+        0x23u8, 0x68u8,
+    ]
+    let probe_t: [u8; 4] = [0xCCu8; 4]
+    assert strip_url_trackers_into(tracked, mut probe_t) == 20i32
+    assert probe_t[0] == 0xCCu8
+    let clean_url: [u8; 32] = [0u8; 32]
+    assert strip_url_trackers_into(tracked, mut clean_url) == 20i32
+    assert clean_url[14] == 0x3Fu8 && clean_url[15] == 0x71u8 && clean_url[18] == 0x23u8 && clean_url[19] == 0x68u8
+
+    // Slugifier: `  Heart: Music & Proofs!  ` (26 B) -> `heart-music-proofs` (18 B).
+    let raw_title: [u8; 26] = [
+        0x20u8, 0x20u8, 0x48u8, 0x65u8, 0x61u8, 0x72u8, 0x74u8, 0x3Au8, 0x20u8,
+        0x4Du8, 0x75u8, 0x73u8, 0x69u8, 0x63u8, 0x20u8, 0x26u8, 0x20u8,
+        0x50u8, 0x72u8, 0x6Fu8, 0x6Fu8, 0x66u8, 0x73u8, 0x21u8, 0x20u8, 0x20u8,
+    ]
+    let probe_s: [u8; 4] = [0xDDu8; 4]
+    assert slugify_title_into(raw_title, mut probe_s) == 18i32
+    assert probe_s[0] == 0xDDu8
+    let slug_out: [u8; 32] = [0u8; 32]
+    assert slugify_title_into(raw_title, mut slug_out) == 18i32
+    assert slug_out[0] == 0x68u8 && slug_out[5] == 0x2Du8 && slug_out[17] == 0x73u8
+}

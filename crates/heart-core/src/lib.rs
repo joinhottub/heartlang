@@ -18,6 +18,7 @@ pub mod music;
 pub mod prove_bridge;
 pub mod sonify;
 pub mod toolchain;
+pub mod wasm_slab;
 
 pub use music::{
     build_chord_notes, euclidean_pattern, generate_euclidean_heartbeat_score, quantize_degree,
@@ -27,6 +28,10 @@ pub use prove_bridge::{extract_certified_to_leanrust, ExtractedCertifiedFunction
 pub use sonify::{sonify_build_outcome, BuildOutcome};
 pub use toolchain::{
     audit_heart_source, audit_and_seal_heart_wasm, heart_wasm_build_flags, HeartBuildProfile,
+};
+pub use wasm_slab::{
+    append_pod_manifest_section, seal_heart_wasm_with_slab, HeartPodManifest, HeartWasmSlabOptions,
+    HeartWasmSlabReceipt,
 };
 
 pub const HEART_VERSION: &str = "0.1.0";

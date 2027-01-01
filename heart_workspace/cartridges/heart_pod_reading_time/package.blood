@@ -1,0 +1,16 @@
+/// Zero-allocation Heart `wasm32` Harmonic Pod (`measure.text.v1`, `caps: []`).
+///
+/// Estimates reading time in minutes at 220 words per minute (0 for blank text)
+/// with zero host imports, zero `unsafe`, zero heap allocation, and Lean 4–gated
+/// static slab `reserve` + `hottub.pod.v1` manifest.
+Package {
+    name: "heart_pod_reading_time"
+    version: "0.1.0"
+    entry: "heart.cartridge.pod_reading_time.root"
+    deps: [
+        Dep { name: "heart_harmonic", caps: [] },
+    ]
+    caps: []
+    test_caps: []
+    ffi: Ffi { symbols: ["evaluate", "heart_pod_reading_time_root"] }
+}
