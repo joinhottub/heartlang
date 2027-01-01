@@ -9,6 +9,8 @@
 //! into your files.
 //!
 //! A project of `.blood` files is left alone: the compiler works in it directly.
+//!
+//! One file without a project (`heart test FILE.heart`) gets a small project, made for it alone.
 
 use std::collections::BTreeSet;
 use std::env;
@@ -31,6 +33,8 @@ pub struct Project {
     pub root: PathBuf,
     /// Where you stand below it.
     here: PathBuf,
+    /// A file you named from outside: what the compiler calls it, and what you call it.
+    named: Option<(String, String)>,
 }
 
 /// The name the compiler knows a file by.
@@ -130,12 +134,57 @@ fn write(path: &Path, bytes: &[u8]) -> Result<(), String> {
     fs::write(path, bytes).map_err(|e| format!("{}: {e}", path.display()))
 }
 
+/// Makes a folder that only you can look into. `or_there`: one that is there already will do.
+fn own_folder(at: &Path, or_there: bool) -> io::Result<()> {
+    let mut maker = fs::DirBuilder::new();
+    #[cfg(unix)]
+    std::os::unix::fs::DirBuilderExt::mode(&mut maker, 0o700);
+    maker.recursive(or_there).create(at)
+}
+
+/// A folder for this one time. It is a new one: in a folder that everybody may write to, somebody else may have been first.
+fn passing_folder() -> Result<PathBuf, String> {
+    let folder = env::temp_dir();
+    let mut names = (0..100).map(|n| folder.join(format!("heart-{}-{n}", std::process::id())));
+    names.find(|at| own_folder(at, false).is_ok()).ok_or_else(|| format!("there is no place to work in: {} is closed", folder.display()))
+}
+
 impl Project {
     /// The project around a folder: the nearest `workspace.heart` above it, or else the nearest `package.heart`.
     pub fn around(here: &Path) -> Option<Project> {
         let at = |name: &str| here.ancestors().find(|folder| folder.join(name).is_file());
         let root = at("workspace.heart").or_else(|| at("package.heart"))?;
-        Some(Project { root: root.to_path_buf(), here: here.strip_prefix(root).ok()?.to_path_buf() })
+        Some(Project { root: root.to_path_buf(), here: here.strip_prefix(root).ok()?.to_path_buf(), named: None })
+    }
+
+    /// The project around a file, when you stand somewhere else.
+    fn of(file: &str, at: &Path) -> Option<Project> {
+        let project = Project::around(at.parent()?)?;
+        let name = theirs(at.strip_prefix(&project.root).ok()?.to_str()?);
+        Some(Project { here: PathBuf::new(), named: Some((name, file.to_string())), ..project })
+    }
+
+    /// A small project for one file that has none, and whether it is for this one time only.
+    ///
+    /// It doesn't say what the file may reach, so that is everything, as with `heart run FILE.heart`. The same file always
+    /// gets the same place, where the compiler knows it again: in a new place it takes four times as long and leaves 6 MB in
+    /// its cache, every time. Only where nobody may write there (in the fence of a coding agent, say) the place is a
+    /// passing one.
+    fn for_one(file: &str, at: &Path, text: &[u8], cache: Option<PathBuf>) -> Result<(Project, bool), String> {
+        let name = at.file_name().and_then(|n| n.to_str()).ok_or_else(|| format!("{file} has a name that can't be read"))?;
+        let fill = |root: &Path| {
+            write(&root.join("package.heart"), b"Package { name: \"file\" }\n").and_then(|()| write(&root.join("src").join(name), text))
+        };
+        let known = cache.filter(|c| own_folder(c, true).is_ok()).map(|c| c.join("files").join(at.strip_prefix("/").unwrap_or(at)));
+        let known = known.filter(|root| fill(root).is_ok());
+        let passing = known.is_none();
+        let root = match known {
+            Some(root) => root,
+            None => passing_folder().and_then(|root| fill(&root).map(|()| root))?,
+        };
+        // macOS has two names for the folder of temporary files, and the compiler uses the longer one.
+        let root = root.canonicalize().map_err(|e| format!("{}: {e}", root.display()))?;
+        Ok((Project { root, here: PathBuf::new(), named: Some((format!("src/{}", theirs(name)), file.to_string())) }, passing))
     }
 
     fn stage(&self) -> PathBuf {
@@ -201,6 +250,13 @@ impl Project {
         names.filter_map(|e| e.file_name().into_string().ok()).filter(|n| !n.starts_with('.') && !laid.contains(&below(n))).collect()
     }
 
+    /// A line of the compiler's with your name for the file you named, also in the command that runs a test again.
+    fn in_your_words(&self, line: &str) -> String {
+        let Some((its, yours)) = &self.named else { return line.to_string() };
+        let line = line.replace(&format!("{}/{its}", self.stage().display()), yours).replace(its, yours);
+        line.replace("rerun: blood test ", &format!("rerun: blood test {} ", in_shell(yours)))
+    }
+
     /// Starts the compiler in the laid-out project and passes on what it says.
     fn compile(&self, compiler: &Path, verb: &str, args: &[String], env: &[(&str, &str)]) -> Result<u8, String> {
         let stand = self.root.join(&self.here);
@@ -218,7 +274,8 @@ impl Project {
         let (said, warned) = (child.stdout.take(), child.stderr.take());
         std::thread::scope(|both| {
             let testing = verb == "test";
-            let words = move |l: &str| testing.then(|| summed_up(l)).flatten().unwrap_or_else(|| in_heart(l, stage, root).replace(stand, ""));
+            let heart = move |l: &str| in_heart(&self.in_your_words(l), stage, root).replace(stand, "");
+            let words = move |l: &str| testing.then(|| summed_up(l)).flatten().unwrap_or_else(|| heart(l));
             both.spawn(move || pass_on(said, io::stdout(), words));
             both.spawn(move || pass_on(warned, io::stderr(), words));
         });
@@ -395,20 +452,76 @@ fn one_file(compiler: &Path, file: &str, rest: &[String]) -> Result<u8, String> 
     Ok(u8::try_from(done.map_err(|e| format!("{}: {e}", compiler.display()))?.code().unwrap_or(1)).unwrap_or(1))
 }
 
+/// A file's name, so that a shell takes it for one word.
+fn in_shell(file: &str) -> String {
+    let plain = file.chars().all(|c| c.is_alphanumeric() || "/._-+,@".contains(c));
+    if plain { file.to_string() } else { format!("'{}'", file.replace('\'', "'\\''")) }
+}
+
+/// Whether a word of the command line is one of your files.
+fn is_yours(arg: &str) -> bool {
+    arg.ends_with(".heart") && Path::new(arg).is_file()
+}
+
+/// `heart test FILE.heart`, also check and lint: a file that is not in the project you stand in. The project around it does
+/// it, or else a small one made for it.
+fn from_outside(compiler: &Path, verb: &str, args: &[String], which: usize, env: &[(&str, &str)]) -> Result<u8, String> {
+    let (file, mut rest) = (&args[which], args.to_vec());
+    let at = Path::new(file).canonicalize().map_err(|e| format!("{file}: {e}"))?;
+    if let Some(project) = Project::of(file, &at) {
+        rest[which] = at.display().to_string();
+        return project.run(compiler, verb, &rest, env);
+    }
+    rest.remove(which);
+    if let Some(second) = rest.iter().find(|a| is_yours(a)) {
+        return Err(format!("without a project it is one file at a time, and {second} is another. `heart new NAME` begins a project"));
+    }
+    let text = fs::read(&at).map_err(|e| format!("{file}: {e}"))?;
+    let (project, passing) = Project::for_one(file, &at, &text, home::cache())?;
+    let mut done = project.run(compiler, verb, &rest, env);
+    // What `heart lint --fix` changed belongs into your file.
+    let copy = at.file_name().map(|name| project.root.join("src").join(name));
+    if let Some(now) = copy.and_then(|copy| fs::read(copy).ok()).filter(|now| verb == "lint" && done.is_ok() && *now != text) {
+        done = write(&at, &now).and(done);
+    }
+    if passing {
+        let _ = fs::remove_dir_all(&project.root);
+    }
+    done
+}
+
+/// What to say when there is nothing to read: no project around you, and no file named. Where Blood's own files lie, the
+/// compiler may say it.
+fn nothing_to_read(verb: &str, args: &[String], here: &Path) -> Option<String> {
+    let bloods = |folder: &Path| ["workspace.blood", "package.blood"].iter().any(|name| folder.join(name).is_file());
+    let named = args.iter().take_while(|a| *a != "--").find(|a| a.ends_with(".heart") || a.ends_with(".blood"));
+    match named {
+        _ if here.ancestors().any(bloods) || args.iter().any(|a| a.starts_with("--db")) => None,
+        Some(file) => (!Path::new(file).exists()).then(|| format!("there is no file {file}")),
+        None => Some(format!("there is no project here. `heart {verb} FILE.heart` takes one file, and `heart new NAME` begins a project")),
+    }
+}
+
 /// Any of the compiler's commands, wherever you are.
 pub fn command(verb: &str, args: &[String], env: &[(&str, &str)]) -> ExitCode {
     let Some(compiler) = home::compiler() else {
         eprintln!("heart {verb}: the compiler isn't here yet. `heart setup` fetches it.");
         return ExitCode::from(1);
     };
-    let here = env::current_dir().and_then(|d| d.canonicalize());
-    let project = here.ok().and_then(|h| Project::around(&h));
+    let here = env::current_dir().and_then(|d| d.canonicalize()).unwrap_or_default();
+    let project = Project::around(&here);
     let asks_for_help = args.iter().any(|a| a == "-h" || a == "--help");
-    let done = match (project, args.first()) {
-        (_, Some(file)) if verb == "run" && file.ends_with(".heart") && Path::new(file).is_file() => one_file(&compiler, file, &args[1..]),
+    let reads = ["check", "lint", "run", "test"].contains(&verb) && !asks_for_help;
+    let file = args.iter().position(|a| is_yours(a)).filter(|_| reads);
+    let inside = |file: &str| project.as_ref().is_some_and(|p| Path::new(file).canonicalize().is_ok_and(|at| at.starts_with(&p.root)));
+    let missing = || nothing_to_read(verb, args, &here).filter(|_| reads && env::var_os("BLOOD_DB").is_none());
+    let done = match (&project, file) {
+        (_, Some(0)) if verb == "run" => one_file(&compiler, &args[0], &args[1..]),
+        (_, Some(which)) if verb != "run" && !inside(&args[which]) => from_outside(&compiler, verb, args, which, env),
         (Some(project), _) if !asks_for_help && !["guide", "toolchain", "cache", "lsp"].contains(&verb) => {
             project.run(&compiler, verb, args, env)
         }
+        (None, _) if let Some(why) = missing() => Err(why),
         _ => {
             let mut command = Command::new(&compiler);
             command.arg(verb).args(args).envs(env.iter().copied());
@@ -513,11 +626,81 @@ mod tests {
 
     #[test]
     fn what_is_made_lands_where_you_stand() {
-        let p = Project { root: "/p".into(), here: "app".into() };
+        let p = Project { root: "/p".into(), here: "app".into(), named: None };
         let words = |args: &[&str]| p.words(&args.iter().map(|a| a.to_string()).collect::<Vec<_>>(), Path::new("/p/app"));
         assert_eq!(words(&["app.main", "-o", "../out/app"]), ["app.main", "-o", "/p/out/app"]);
         assert_eq!(words(&["-o=demo"]), ["-o=/p/app/demo"]);
         assert_eq!(words(&["-o", "/tmp/x.heart"]), ["-o", "/tmp/x.heart"]);
         assert_eq!(words(&["src/a_tests.heart", "/p/app/b.heart:12"]), ["src/a_tests.blood", "/p/.heart-build/laid-out/app/b.blood:12"]);
+    }
+
+    #[test]
+    fn one_file_gets_a_small_project_always_in_the_same_place() {
+        let at = folder("one");
+        let (file, cache) = (at.join("my letter.heart"), at.join("cache"));
+        let made = |text: &[u8], cache: PathBuf| Project::for_one("my letter.heart", &file, text, Some(cache)).unwrap();
+        let (first, passing) = made(b"a", cache.clone());
+        assert!(!passing && first.root.starts_with(&cache));
+        #[cfg(unix)]
+        assert_eq!(std::os::unix::fs::PermissionsExt::mode(&cache.metadata().unwrap().permissions()) & 0o777, 0o700);
+        assert_eq!(first.lay_out().unwrap().into_iter().collect::<Vec<_>>(), ["package.blood", "src/my letter.blood"]);
+        // It was changed: the same place, the new text.
+        let (second, _) = made(b"b", cache);
+        second.lay_out().unwrap();
+        assert_eq!(second.root, first.root);
+        assert_eq!(fs::read_to_string(first.stage().join("src/my letter.blood")).unwrap(), "b");
+        // Nobody may write there: a file lies where the folder would be.
+        write(&at.join("closed"), b"").unwrap();
+        let (once, passing) = made(b"c", at.join("closed"));
+        assert!(passing && !once.root.starts_with(&at));
+        assert_eq!(fs::read_to_string(once.root.join("src/my letter.heart")).unwrap(), "c");
+        fs::remove_dir_all(&once.root).unwrap();
+        // The place for one time is never one that was there.
+        let (one, other) = (passing_folder().unwrap(), passing_folder().unwrap());
+        assert_ne!(one, other);
+        for at in [one, other] {
+            fs::remove_dir(at).unwrap();
+        }
+        fs::remove_dir_all(&at).unwrap();
+    }
+
+    #[test]
+    fn a_file_belongs_to_the_project_around_it() {
+        let at = folder("of");
+        write(&at.join("app/package.heart"), b"").unwrap();
+        let p = Project::of("../app/src/one.heart", &at.join("app/src/one.heart")).expect("a project");
+        assert_eq!((p.root.as_path(), p.here.as_path()), (at.join("app").as_path(), Path::new("")));
+        assert_eq!(p.named, Some(("src/one.blood".to_string(), "../app/src/one.heart".to_string())));
+        assert!(Project::of("one.heart", &at.join("one.heart")).is_none());
+        fs::remove_dir_all(&at).unwrap();
+    }
+
+    #[test]
+    fn a_file_named_from_outside_keeps_the_name_you_gave_it() {
+        let named = Some(("src/my letter.blood".to_string(), "../my letter.heart".to_string()));
+        let p = Project { root: "/c/my letter.heart".into(), here: PathBuf::new(), named };
+        let heart = |line: &str| in_heart(&p.in_your_words(line), "/c/my letter.heart/.heart-build/laid-out", "/c/my letter.heart");
+        assert_eq!(heart("   --> src/my letter.blood:106:31"), "   --> ../my letter.heart:106:31");
+        assert_eq!(heart("error: /c/my letter.heart/.heart-build/laid-out/src/my letter.blood: 1:25: expected"), "error: ../my letter.heart: 1:25: expected");
+        assert_eq!(heart("  rerun: blood test 'a.b c' --engine vm"), "  rerun: heart test '../my letter.heart' 'a.b c' --engine vm");
+        assert_eq!(heart("  hint: see `package.blood`"), "  hint: see `package.heart`");
+        for (file, word) in [("a/b-1_2.heart", "a/b-1_2.heart"), ("über.heart", "über.heart"), ("~a.heart", "'~a.heart'"), ("it's.heart", "'it'\\''s.heart'")] {
+            assert_eq!(in_shell(file), word);
+        }
+    }
+
+    #[test]
+    fn what_is_missing_is_said_in_plain_words() {
+        let at = folder("missing");
+        let says = |verb: &str, args: &[&str]| nothing_to_read(verb, &args.iter().map(|a| a.to_string()).collect::<Vec<_>>(), &at);
+        assert_eq!(says("test", &["--engine", "vm", "nowhere.heart"]).as_deref(), Some("there is no file nowhere.heart"));
+        assert!(says("test", &["--engine", "vm"]).is_some_and(|why| why.contains("`heart test FILE.heart` takes one file")));
+        // Behind the two dashes stand the program's own words.
+        assert!(says("run", &["--", "nowhere.heart"]).is_some_and(|why| why.starts_with("there is no project here")));
+        // Blood's own store, or its files: that is the compiler's to say.
+        assert_eq!(says("test", &["--db", "x"]), None);
+        write(&at.join("package.blood"), b"").unwrap();
+        assert_eq!(says("test", &[]), None);
+        fs::remove_dir_all(&at).unwrap();
     }
 }

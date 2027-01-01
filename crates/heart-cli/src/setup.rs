@@ -364,6 +364,7 @@ pub fn remove(args: &[String]) -> ExitCode {
     let files: Vec<PathBuf> = ["zsh", "bash", "fish", "sh"].iter().flat_map(|s| shell_files(&user, s)).collect();
     // Only a folder that Heart made: it has Heart's command in it.
     let ours = home.join("bin/heart").is_file();
+    let cache = home::cache().filter(|c| c.is_dir());
     if let Some(keeper) = home::keeper() {
         println!("{keeper} looks after this Heart. To take it away: {keeper} uninstall heart");
         if !ours {
@@ -372,8 +373,8 @@ pub fn remove(args: &[String]) -> ExitCode {
     }
     if !sure {
         println!("This would remove:");
-        if ours {
-            println!("  {}", short(&home));
+        for folder in ours.then_some(&home).into_iter().chain(&cache) {
+            println!("  {}", short(folder));
         }
         let marked = |f: &&PathBuf| fs::read_to_string(f).is_ok_and(|t| t.lines().any(|l| l.trim_end().ends_with(MARK)));
         let mut told = Vec::new();
@@ -396,6 +397,9 @@ pub fn remove(args: &[String]) -> ExitCode {
             return ExitCode::from(1);
         }
         println!("  {} is gone", short(&home));
+    }
+    if let Some(cache) = cache.filter(|c| fs::remove_dir_all(c).is_ok()) {
+        println!("  {} is gone", short(&cache));
     }
     ExitCode::SUCCESS
 }

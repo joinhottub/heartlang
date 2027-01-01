@@ -42,7 +42,8 @@ heart run      # needs a C compiler
 - After every change: `heart check`, then `heart test`. Before you are done: `heart lint`.
 - Look before you write: `heart guide`, `heart guide std`, `heart guide list`, `heart map --sig 'std.*text*'`,
   `heart pkg search WORD`.
-- `heart run FILE.heart` runs one file that uses only `std`.
+- One file that uses only `std` needs no project: `heart run FILE.heart`. In a Heart newer than 0.1.1, `heart check`,
+  `heart test` and `heart lint` take one too.
 - Every command of Blood works as `heart COMMAND`, and messages name your `.heart` files. Where a text about the language says
   `blood`, write `heart`; where it says `.blood`, write `.heart`.
 - Leave `.heart-build/` alone and out of git. Heart lays your project out there for the compiler.

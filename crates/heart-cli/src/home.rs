@@ -79,6 +79,12 @@ pub fn home() -> Option<PathBuf> {
     env::var_os("HEART_HOME").filter(|h| !h.is_empty()).map(PathBuf::from).or_else(|| user().map(|u| u.join(".heart")))
 }
 
+/// What Heart can make again at any time, beside the compiler's `~/.cache/blood`.
+pub fn cache() -> Option<PathBuf> {
+    let named = env::var_os("XDG_CACHE_HOME").map(PathBuf::from).filter(|c| c.is_absolute());
+    named.or_else(|| user().map(|u| u.join(".cache"))).map(|c| c.join("heart"))
+}
+
 /// Who looks after this Heart, when somebody else put it here: `brew`, from the file that Homebrew starts it with. Then
 /// Heart neither copies itself nor touches the shell's files, and leaves updating and removing to them.
 pub fn keeper() -> Option<String> {

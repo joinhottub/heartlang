@@ -645,6 +645,7 @@ Begin
   heart test            run its tests
   heart run             run it
   heart build           make a program of it (-o FILE, --release)
+  heart run FILE.heart  one file, without a project; check, test and lint take one too
 
 Read
   heart guide           the language; heart guide std: its library; heart guide list: everything
