@@ -44,6 +44,10 @@ Upstream compiler/std/pkg files remain untouched on `heart/main` so `git fetch u
 
 ## Quick Commands
 
+> The `cargo` lines below need Hottub libraries that are not public yet. With the
+> [downloaded `heart`](.github/README.md#get-heart) the same commands are `heart version`, `heart beat`, `heart prove` and
+> `heart test`.
+
 ```sh
 # 1. Inspect Heart version, upstream lineage, and Lean 4 certificate
 cargo run -p heart-cli -- version
