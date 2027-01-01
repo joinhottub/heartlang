@@ -8,7 +8,7 @@ Closes #
 
 ## Verification
 
-<!-- Exact commands you ran and their result, e.g. `cd heart_workspace && blood test --engine vm`. -->
+<!-- Exact commands you ran and their result, e.g. `cd heart_workspace && heart test`. -->
 
 ```sh
 

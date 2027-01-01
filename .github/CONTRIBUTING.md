@@ -13,11 +13,11 @@ A fault in the language, the compiler or Blood's libraries belongs in
 
 ## Before you open a pull request
 
-Run Heart's tests:
+[Get Heart](/.github/README.md#get-heart), then run its tests:
 
 ```sh
 cd heart_workspace
-blood test --engine vm
+heart test
 ```
 
 The Rust parts in `crates/` can't be built outside Hottub yet, because they use libraries that aren't public. You can still
