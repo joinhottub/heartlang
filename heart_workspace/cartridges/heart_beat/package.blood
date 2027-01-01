@@ -1,0 +1,15 @@
+/// Heart's beat and its mixer as a `wasm32` module (`caps: []`, zero imports).
+///
+/// The functions are in `heart.music`. Only their exports are here, so that a project can fetch the library without having
+/// to approve anything.
+Package {
+    name: "heart_beat"
+    version: "0.1.0"
+    entry: "heart.cartridge.beat.root"
+    deps: [
+        Dep { name: "heart", caps: [] },
+    ]
+    caps: []
+    test_caps: []
+    ffi: Ffi { symbols: ["heart_beat_tick", "heart_stem_mask", "heart_beat_root"] }
+}

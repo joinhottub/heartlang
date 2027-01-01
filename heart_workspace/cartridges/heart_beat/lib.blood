@@ -1,0 +1,32 @@
+// SPDX-License-Identifier: Apache-2.0 OR MIT
+// Copyright 2026 Hottub, Inc.
+// What `heart.music` exports from a WebAssembly module (`caps: []`, zero imports).
+
+namespace heart.cartridge.beat
+
+/// One step of the heartbeat: a MIDI note, or 0 for a rest.
+@export("heart_beat_tick")
+pub fn beat_tick(step: u32, root_midi: u32) -> u32 {
+    heart.music.heart_beat_tick(step, root_midi)
+}
+
+/// The stems that are heard, when some are muted and some are on solo.
+@export("heart_stem_mask")
+pub fn stem_mask(mute_mask: u32, solo_mask: u32, stem_count: u32) -> u32 {
+    heart.music.heart_stem_mask(mute_mask, solo_mask, stem_count)
+}
+
+/// Reaches both, so that a build keeps them.
+@export("heart_beat_root")
+pub fn root() -> u32 {
+    beat_tick(0u32, 62u32) + stem_mask(0u32, 0u32, 1u32)
+}
+
+test "the exports give what heart.music gives" {
+    assert beat_tick(0u32, 62u32) == 62u32
+    assert beat_tick(1u32, 62u32) == 0u32
+    assert beat_tick(2u32, 62u32) == 65u32
+    assert stem_mask(0u32, 0u32, 5u32) == 31u32
+    assert stem_mask(31u32, 4u32, 5u32) == 4u32
+    assert root() == 63u32
+}

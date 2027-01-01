@@ -9,6 +9,7 @@ Workspace {
         "pkg/heart_hottub",
         "pkg/heart_harmonic",
         "pkg/heart_audio",
+        "cartridges/heart_beat",
         "cartridges/heart_pod_word_count",
         "cartridges/heart_pod_surf_url",
         "cartridges/heart_pod_reading_time",

@@ -12,7 +12,7 @@ Package {
     name: "heart_audio"
     version: "0.1.0"
     deps: [
-        Dep { name: "heart_music", caps: [] },
+        Dep { name: "heart", caps: [] },
     ]
     caps: []
     test_caps: []

@@ -1,6 +1,11 @@
+/// The beat, a scale and the mixer: everything under `heart.music`.
+///
+/// It is called `heart`, and not after its folder, because a package that is fetched may only hold names that begin with its
+/// own. To use it in a project of yours:
+///
+///     heart pkg add github:joinhottub/heartlang@heart-music-v0.1.1 --name heart --path heart_workspace/pkg/heart_music
 Package {
-    name: "heart_music"
-    version: "0.1.0"
+    name: "heart"
+    version: "0.1.1"
     caps: []
-    ffi: Ffi { symbols: ["heart_*"] }
 }

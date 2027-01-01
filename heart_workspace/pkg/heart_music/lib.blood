@@ -64,7 +64,6 @@ pub fn dorian_note(root_midi: u8, degree: u8) -> u8 {
 }
 
 /// Exact 5-stem / 8-stem solo-overrides-mute bitmask (matches `heart-verified::heart_active_stem_mask`).
-@export("heart_stem_mask")
 pub fn heart_stem_mask(mute_mask: u32, solo_mask: u32, stem_count: u32) -> u32 {
     if stem_count == 0u32 || stem_count > 8u32 {
         return 0u32
@@ -89,8 +88,7 @@ pub fn beat_tick_note(step: u32, root_midi: u32) -> u32 {
     dorian_note(root_midi.to_u8(), s.to_u8()).to_u32()
 }
 
-/// Pure wasm32 ABI export for `HottubWasm` heartbeat playback.
-@export("heart_beat_tick")
+/// The same, by the name that `cartridges/heart_beat` exports for `HottubWasm` heartbeat playback.
 pub fn heart_beat_tick(step: u32, root_midi: u32) -> u32 {
     beat_tick_note(step, root_midi)
 }

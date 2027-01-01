@@ -98,6 +98,15 @@ test "three beats in eight steps make the tresillo" {
 The whole program is what `heart new` writes: [the program](/crates/heart-cli/start/src/hello.heart),
 [its tests](/crates/heart-cli/start/src/hello_tests.heart) and [what it may reach](/crates/heart-cli/start/package.heart).
 
+### Heart's music in your own program
+
+```sh
+heart pkg add github:joinhottub/heartlang@heart-music-v0.1.1 --name heart --path heart_workspace/pkg/heart_music
+```
+
+That brings in the clock, the beat, a scale and the mixer: `heart.music.BeatClock`, `heart.music.beat_tick_note` and the rest of
+[one file](/heart_workspace/pkg/heart_music/lib.blood). They ask for nothing, so there is nothing to approve.
+
 ### A rule that is proved
 
 Say what a function promises, and [LeanRust](https://github.com/joinhottub/leanrust) lets Lean prove it for every input there is:
@@ -124,10 +133,10 @@ leanrust prove limits.rs
 
 | Folder | What it is |
 | --- | --- |
-| [`heart_workspace/pkg/heart_music`](/heart_workspace/pkg/heart_music) | The beat, a scale and the mixer, in Heart |
+| [`heart_workspace/pkg/heart_music`](/heart_workspace/pkg/heart_music) | The beat, a scale and the mixer, in Heart. The package is called `heart` |
 | [`heart_workspace/pkg/heart_audio`](/heart_workspace/pkg/heart_audio) | A beat written out as text, and rules for a player and a mixer |
 | [`heart_workspace/pkg/heart_harmonic`](/heart_workspace/pkg/heart_harmonic) | Rules and small text tools for [Harmonic](https://harmonicbrowser.com), Hottub's web browser |
-| [`heart_workspace/cartridges`](/heart_workspace/cartridges) | Six small programs for Harmonic: a beat, a word count, the reading time, links without trackers and more |
+| [`heart_workspace/cartridges`](/heart_workspace/cartridges) | Six small programs for Harmonic: a beat, a word count, the reading time, links without trackers and more. `heart_beat` is the beat and the mixer as a WebAssembly module |
 | [`heart_workspace/pkg/heart_hottub`](/heart_workspace/pkg/heart_hottub) | What a Heart program may ask of Hottub's own apps |
 | [`crates/heart-verified`](/crates/heart-verified) | The proved rules, in Rust and Lean. Those [for sound](/crates/heart-audio-verified) and [for the browser](/crates/heart-harmonic-verified) lie beside it |
 | [`crates/heart-core`](/crates/heart-core) | Rhythms, scales, chords and written-down beats |
