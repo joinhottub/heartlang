@@ -256,6 +256,7 @@ fn set_up(path: bool, from: Option<&Path>) -> Result<(), String> {
     let bin = home.join("bin");
     let known = keeper.is_some() || home::on_path("heart").and_then(|p| p.canonicalize().ok()) == heart.canonicalize().ok();
     let mut call = "heart".to_string();
+    let mut in_a_new_terminal = false;
     if known {
         line("PATH", "knows heart");
     } else if path && let Some(user) = home::user() {
@@ -265,13 +266,14 @@ fn set_up(path: bool, from: Option<&Path>) -> Result<(), String> {
             line("PATH", &format!("{said} {}", short(&file)));
         }
         call = short(&heart);
+        in_a_new_terminal = true;
     } else {
         line("PATH", &format!("left alone. Add {} to it yourself", short(&bin)));
         call = short(&heart);
     }
 
     println!("\nNext:\n  {call} new hello\n  cd hello\n  {call} test\n  {call} run");
-    if !known {
+    if in_a_new_terminal {
         println!("\nIn a new terminal it is just heart.");
     }
     Ok(())
