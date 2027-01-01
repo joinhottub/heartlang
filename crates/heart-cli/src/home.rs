@@ -79,6 +79,12 @@ pub fn home() -> Option<PathBuf> {
     env::var_os("HEART_HOME").filter(|h| !h.is_empty()).map(PathBuf::from).or_else(|| user().map(|u| u.join(".heart")))
 }
 
+/// Who looks after this Heart, when somebody else put it here: `brew`, from the file that Homebrew starts it with. Then
+/// Heart neither copies itself nor touches the shell's files, and leaves updating and removing to them.
+pub fn keeper() -> Option<String> {
+    env::var("HEART_KEEPER").ok().filter(|k| !k.is_empty())
+}
+
 /// Where `heart setup` puts the compiler.
 pub fn compiler_folder(home: &Path) -> PathBuf {
     home.join("compiler").join(format!("blood-{BLOOD}"))

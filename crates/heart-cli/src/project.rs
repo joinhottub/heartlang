@@ -75,8 +75,9 @@ pub fn in_heart(line: &str, stage: &str, root: &str) -> String {
     while let Some(at) = rest.find(".blood") {
         let (before, after) = (&rest[..at], &rest[at + 6..]);
         out.push_str(before);
-        // `~/.blood/` is a folder of Blood's, and `.bloodhound` is no ending.
-        let name = before.chars().next_back().is_some_and(|c| c.is_alphanumeric() || "_-*)}".contains(c));
+        // `~/.blood/` is a folder of Blood's, `.bloodhound` is no ending, and the library's own files keep their names.
+        let word = before.rsplit(|c: char| c.is_whitespace() || "(\"'`".contains(c)).next().unwrap_or_default();
+        let name = word.chars().next_back().is_some_and(|c| c.is_alphanumeric() || "_-*)}".contains(c)) && !word.starts_with("std/");
         let ends = after.chars().next().is_none_or(|c| !c.is_alphanumeric() && c != '_');
         out.push_str(if name && ends { ".heart" } else { ".blood" });
         rest = after;
@@ -216,8 +217,10 @@ impl Project {
         let stand = &format!("{}/", plain(&stand).display());
         let (said, warned) = (child.stdout.take(), child.stderr.take());
         std::thread::scope(|both| {
-            both.spawn(move || pass_on(said, io::stdout(), |l| in_heart(l, stage, root).replace(stand, "")));
-            both.spawn(move || pass_on(warned, io::stderr(), |l| in_heart(l, stage, root).replace(stand, "")));
+            let testing = verb == "test";
+            let words = move |l: &str| testing.then(|| summed_up(l)).flatten().unwrap_or_else(|| in_heart(l, stage, root).replace(stand, ""));
+            both.spawn(move || pass_on(said, io::stdout(), words));
+            both.spawn(move || pass_on(warned, io::stderr(), words));
         });
         let status = child.wait().map_err(|e| e.to_string())?;
         Ok(u8::try_from(status.code().unwrap_or(1)).unwrap_or(1))
@@ -280,6 +283,34 @@ impl Project {
         }
         Ok(())
     }
+}
+
+/// The compiler sums up its tests as `ok listed=0 picked=2 executed=2 passed=2 failed=0 skipped=0 refused=0`. In words:
+/// `ok: 2 tests passed`. Any other line comes back as it is.
+fn summed_up(line: &str) -> Option<String> {
+    let (good, rest) = line.trim_end().strip_prefix("ok ").map_or((false, line.trim_end()), |rest| (true, rest));
+    let mut counts = [0u64; 7];
+    let mut parts = rest.split(' ');
+    for (count, name) in counts.iter_mut().zip(["listed", "picked", "executed", "passed", "failed", "skipped", "refused"]) {
+        *count = parts.next()?.strip_prefix(name)?.strip_prefix('=')?.parse().ok()?;
+    }
+    let [listed, picked, _, passed, failed, skipped, refused] = counts;
+    let tests = |n: u64| if n == 1 { "1 test".to_string() } else { format!("{n} tests") };
+    if parts.next().is_some() || listed > 0 {
+        return None;
+    }
+    let skipped = (skipped > 0).then(|| format!("{} skipped", tests(skipped)));
+    let said: Vec<String> = match (good, picked) {
+        (true, 0) => vec!["there are no tests here, or none with that name".into()],
+        (true, _) => [Some(format!("ok: {} passed", tests(passed))), skipped].into_iter().flatten().collect(),
+        (false, 0) => vec!["nothing was tested, see above".into()],
+        (false, _) => {
+            let failed = (failed > 0).then(|| format!("{failed} of {} failed", tests(picked)));
+            let refused = (refused > 0).then(|| format!("{} could not run, see above", tests(refused)));
+            [failed, refused, skipped].into_iter().flatten().collect()
+        }
+    };
+    Some(format!("{}\n", said.join(", ")))
 }
 
 /// Leaves out the line in which the compiler says that it built something.
@@ -413,9 +444,29 @@ mod tests {
         assert_eq!(heart("try `blood test --engine vm`."), "try `heart test --engine vm`.");
         assert_eq!(heart("`blood new app && cd app && blood test`"), "`heart new app && cd app && heart test`");
         assert_eq!(heart("(`package.blood` + `.blood` files)"), "(`package.heart` + `.blood` files)");
-        for same in ["in ~/.blood/toolchains", "Blood requires Clang 18+", "a .bloodhound", "x.bloody", "blood cells", "bin/blood test", "blood update"] {
+        assert_eq!(heart("  src/a.blood: fn a"), "  src/a.heart: fn a");
+        for same in ["std/bytes.blood:", "in ~/.blood/toolchains", "Blood requires Clang 18+", "a .bloodhound", "x.bloody", "blood cells", "bin/blood test", "blood update"] {
             assert_eq!(heart(same), same);
         }
+    }
+
+    #[test]
+    fn tests_are_summed_up_in_words() {
+        let words = |numbers: [u64; 7]| {
+            let [l, p, e, passed, f, s, r] = numbers;
+            let ok = if f == 0 && r == 0 { "ok " } else { "" };
+            summed_up(&format!("{ok}listed={l} picked={p} executed={e} passed={passed} failed={f} skipped={s} refused={r}\n"))
+        };
+        assert_eq!(words([0, 2, 2, 2, 0, 0, 0]).as_deref(), Some("ok: 2 tests passed\n"));
+        assert_eq!(words([0, 3, 2, 1, 0, 1, 0]).as_deref(), Some("ok: 1 test passed, 1 test skipped\n"));
+        assert_eq!(words([0, 3, 3, 2, 1, 0, 0]).as_deref(), Some("1 of 3 tests failed\n"));
+        assert_eq!(words([0, 4, 3, 2, 1, 0, 1]).as_deref(), Some("1 of 4 tests failed, 1 test could not run, see above\n"));
+        assert_eq!(words([0, 2, 1, 1, 0, 0, 1]).as_deref(), Some("1 test could not run, see above\n"));
+        assert_eq!(words([0, 0, 0, 0, 0, 0, 1]).as_deref(), Some("nothing was tested, see above\n"));
+        assert_eq!(words([0, 0, 0, 0, 0, 0, 0]).as_deref(), Some("there are no tests here, or none with that name\n"));
+        // A list of tests, and anything else, stays as the compiler says it.
+        assert_eq!(words([4, 4, 0, 0, 0, 0, 0]), None);
+        assert_eq!(summed_up("ok: check\n"), None);
     }
 
     #[test]

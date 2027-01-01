@@ -29,7 +29,7 @@ pub use toolchain::{
     audit_heart_source, audit_and_seal_heart_wasm, heart_wasm_build_flags, HeartBuildProfile,
 };
 
-pub const HEART_VERSION: &str = "0.1.0";
+pub const HEART_VERSION: &str = "0.1.1";
 pub const HEART_REPO_URL: &str = "https://github.com/joinhottub/heartlang";
 pub const HEART_SITE_URL: &str = "https://heart.hottub.tech";
 pub const HEART_COMMUNITY_URL: &str = "https://hottub.dev/communities/heart";

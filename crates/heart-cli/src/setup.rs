@@ -226,15 +226,16 @@ fn set_up(path: bool, from: Option<&Path>) -> Result<(), String> {
     }
     println!("Heart {}", heart_core::HEART_VERSION);
 
-    // Heart itself, also when it was unpacked somewhere else.
-    let heart = home.join("bin/heart");
+    // Heart itself, also when it was unpacked somewhere else. But where somebody else keeps it, there it stays.
     let running = env::current_exe().and_then(|e| e.canonicalize()).map_err(|e| e.to_string())?;
+    let keeper = home::keeper();
+    let heart = if keeper.is_some() { running.clone() } else { home.join("bin/heart") };
     if heart.canonicalize().ok().as_ref() != Some(&running) {
         fs::create_dir_all(home.join("bin")).map_err(|e| format!("{}: {e}", home.display()))?;
         let _ = fs::remove_file(&heart);
         fs::copy(&running, &heart).map_err(|e| format!("{}: {e}", heart.display()))?;
     }
-    line("heart", &short(&heart));
+    line("heart", &keeper.as_ref().map_or_else(|| short(&heart), |k| format!("kept by {k}")));
 
     let own = home::compiler_folder(&home).join("blood");
     let good = |at: &Path| home::version_of(at).as_deref() == Some(BLOOD);
@@ -253,7 +254,7 @@ fn set_up(path: bool, from: Option<&Path>) -> Result<(), String> {
     line("wasm-ld", &linker_says().1);
 
     let bin = home.join("bin");
-    let known = home::on_path("heart").and_then(|p| p.canonicalize().ok()) == heart.canonicalize().ok();
+    let known = keeper.is_some() || home::on_path("heart").and_then(|p| p.canonicalize().ok()) == heart.canonicalize().ok();
     let mut call = "heart".to_string();
     if known {
         line("PATH", "knows heart");
@@ -317,6 +318,10 @@ pub fn doctor(args: &[String]) -> ExitCode {
 
 /// Fetches the newest Heart and sets it up. The same as the line that Heart was fetched with.
 pub fn update() -> ExitCode {
+    if let Some(keeper) = home::keeper() {
+        println!("{keeper} looks after this Heart. For a newer one: {keeper} upgrade heart");
+        return ExitCode::SUCCESS;
+    }
     let done = (|| {
         let home = home::home().ok_or("this computer doesn't say where your home folder is (HOME)")?;
         let name = match (env::consts::OS, env::consts::ARCH) {
@@ -359,6 +364,12 @@ pub fn remove(args: &[String]) -> ExitCode {
     let files: Vec<PathBuf> = ["zsh", "bash", "fish", "sh"].iter().flat_map(|s| shell_files(&user, s)).collect();
     // Only a folder that Heart made: it has Heart's command in it.
     let ours = home.join("bin/heart").is_file();
+    if let Some(keeper) = home::keeper() {
+        println!("{keeper} looks after this Heart. To take it away: {keeper} uninstall heart");
+        if !ours {
+            return ExitCode::SUCCESS;
+        }
+    }
     if !sure {
         println!("This would remove:");
         if ours {

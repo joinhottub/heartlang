@@ -18,7 +18,7 @@
 </p>
 
 > [!WARNING]
-> Heart is brand new: 0.1.0, first published on December 31, 2026. Blood, which it is built on, is early pre-alpha and
+> Heart is brand new: version 0.1, first published on December 31, 2026. Blood, which it is built on, is early pre-alpha and
 > changes every few days. Play with it, but don't build on it yet.
 
 Heart is a fork of [Blood](https://github.com/anomalyco/blood), a programming language by Anomaly. The language, its
@@ -42,7 +42,10 @@ On a Mac with Apple silicon, or on Linux with an x86-64 or ARM processor. On Win
 curl -fsSL https://github.com/joinhottub/heartlang/releases/latest/download/heart-$(uname -sm | tr ' ' -).tar.gz | tar -xzC ~ && ~/.heart/bin/heart setup
 ```
 
-It asks nothing and needs no administrator. Heart goes into `~/.heart`, fetches the Blood compiler it was tried with (about
+Or with [Homebrew](https://brew.sh): `brew install joinhottub/tap/heart`. It brings the compiler along, and nothing needs to be
+set up.
+
+The line asks nothing and needs no administrator. Heart goes into `~/.heart`, fetches the Blood compiler it was tried with (about
 135 MB, from Blood's own release), checks its fingerprint, and adds one line to the file your shell reads at its start. Then
 open a new terminal (in the one you have, write `~/.heart/bin/heart` for `heart`):
 
@@ -53,7 +56,7 @@ heart test
 heart run
 ```
 
-`heart test` ends with `passed=2 failed=0`, and `heart run` prints `x..x..x.`, a rhythm called tresillo. Change the 3 and the
+`heart test` ends with `ok: 2 tests passed`, and `heart run` prints `x..x..x.`, a rhythm called tresillo. Change the 3 and the
 8 in `src/hello.heart` and run it again.
 
 `heart help` lists every command. `heart doctor` says what is here and what is missing, `heart update` fetches a newer Heart,
@@ -91,9 +94,27 @@ test "three beats in eight steps make the tresillo" {
 The whole program is what `heart new` writes: [the program](/crates/heart-cli/start/src/hello.heart),
 [its tests](/crates/heart-cli/start/src/hello_tests.heart) and [what it may reach](/crates/heart-cli/start/package.heart).
 
+### A rule that is proved
+
+Say what a function promises, and [LeanRust](https://github.com/joinhottub/leanrust) lets Lean prove it for every input there is:
+
+```rust
+/// @certified
+/// @ensures("bpm < 20 || bpm > 300 -> result == false")
+/// @ensures("bpm >= 20 && bpm <= 300 -> result == true")
+pub fn admit_bpm(bpm: u32) -> bool {
+    bpm >= 20u32 && bpm <= 300u32
+}
+```
+
+```sh
+heart prove src/limits.heart --out limits.rs
+leanrust prove limits.rs
+```
+
 > [!NOTE]
-> The `heart` command is Rust, in `crates/`. It can't be built outside Hottub yet, because it uses LeanRust and other Hottub
-> libraries that aren't public. Each [release](https://github.com/joinhottub/heartlang/releases) has it ready to run.
+> The `heart` command is Rust, in `crates/`. It can't be built outside Hottub yet, because it uses Hottub libraries that
+> aren't public. Each [release](https://github.com/joinhottub/heartlang/releases) has it ready to run.
 
 ## What is where
 

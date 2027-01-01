@@ -205,7 +205,7 @@ fn cmd_prove(args: &[String]) -> ExitCode {
                     return ExitCode::from(1);
                 }
                 eprintln!(
-                    "heart prove: extracted {} @certified kernel(s) to {} — run `hm-leanrust prove {}` on Hottub Mesh to certify in Lean 4.35.0.",
+                    "{} marked function(s) are in {} now. `leanrust prove {}` lets Lean prove them: https://github.com/joinhottub/leanrust",
                     res.functions.len(),
                     p.display(),
                     p.display()
@@ -318,7 +318,7 @@ This computer
   heart setup           fetch the compiler and make heart known to your shell (--no-path)
   heart doctor          what is here and what is missing (--json)
   heart update          fetch the newest Heart
-  heart remove          take Heart off this computer
+  heart remove          take Heart off this computer (--yes)
   heart version         everything about this version, as JSON
 
 Everything else goes to the compiler: lint, map, show, pkg, bench, profile, rewrite, toolchain.";

@@ -25,7 +25,7 @@ Heart tracks upstream [`anomalyco/blood`](https://github.com/anomalyco/blood) (`
 
 ## Running Checks Before Opening a PR
 
-The `cargo` lines need libraries that are not public yet, so they only work inside Hottub for now. Everybody else runs
+The `cargo` lines need Hottub libraries that are not public yet, so they only work inside Hottub for now. Everybody else runs
 `cd heart_workspace && heart test` with the [downloaded `heart`](.github/README.md#get-heart).
 
 ```sh

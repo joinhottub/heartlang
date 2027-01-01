@@ -18,6 +18,7 @@ nothing and needs no administrator:
 curl -fsSL https://github.com/joinhottub/heartlang/releases/latest/download/heart-$(uname -sm | tr ' ' -).tar.gz | tar -xzC ~ && ~/.heart/bin/heart setup
 ```
 
+- With Homebrew: `brew install joinhottub/tap/heart`. Then there is nothing to set up, and Homebrew updates it.
 - Everything goes into `~/.heart`. One line goes into the file your shell reads at its start; `heart setup --no-path` leaves
   that out. In the shell you are in now, call `~/.heart/bin/heart`.
 - Setup fetches Blood's compiler (about 135 MB; 400 MB free) from Blood's release on GitHub and checks its SHA-256. It needs
@@ -93,7 +94,9 @@ most) and refuses one that wants anything from outside.
 
 - `heart beat --bpm 96 --scale dorian --pulses 5 --steps 8 --bars 2` writes a beat down as notes, in JSON. Time is counted in
   960 ticks to a quarter note.
-- A function marked `/// @certified` with `/// @ensures("...")` lines can be turned into Rust for a proof with Lean 4:
-  `heart prove FILE.heart --out FILE.rs`. The proof itself needs Hottub's LeanRust, which isn't public yet.
+- Lean can prove what a small function promises, for every input. Mark it with `/// @certified` and say the promise in
+  `/// @ensures("bpm < 20 || bpm > 300 -> result == false")` lines; it may use whole numbers, `bool`, `if` and comparisons. Then
+  `heart prove FILE.heart --out FILE.rs` and `leanrust prove FILE.rs`. `leanrust check FILE.rs` needs no Lean and names an input
+  that breaks the promise. LeanRust: `cargo install --git https://github.com/joinhottub/leanrust leanrust-cli`.
 
 More: https://heart.hottub.tech and https://github.com/joinhottub/heartlang
