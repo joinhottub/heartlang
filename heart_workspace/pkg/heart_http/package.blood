@@ -1,0 +1,8 @@
+/// Heart (`Heart by Hottub`) zero-allocation `HottubHTTP` `mod_wasm` (`HottubHttpWasmV1`)
+/// SDK and Lean 4.35.0–certified HTTP policy kernels (`caps: []`, `@budget(max_heap_allocs: 0)`).
+Package {
+    name: "heart_http"
+    version: "0.1.0"
+    caps: []
+    test_caps: []
+}

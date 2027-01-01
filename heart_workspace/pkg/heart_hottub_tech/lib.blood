@@ -1,0 +1,396 @@
+// SPDX-License-Identifier: Apache-2.0 OR MIT
+// Copyright 2026 Hottub, Inc.
+//
+// `hottub.tech` Phase-1 Web Application in Pure Zero-Allocation Heart (`caps: []`,
+// `@budget(max_heap_allocs: 0)`), executing inside LeanRust `HottubHTTP mod_wasm`
+// (`HottubWasm`) with Lean 4.35.0–certified route, pricing, scheme, and OrganicOnly kernels.
+
+namespace heart.tech
+
+pub const ROBOTS_TXT: str = "User-agent: *\nAllow: /\nDisallow: /account/\nDisallow: /admin/\nSitemap: https://hottub.tech/sitemap.xml\n"
+
+pub const OPENSEARCH_XML: str = "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<OpenSearchDescription xmlns=\"http://a9.com/-/spec/opensearch/1.1/\">\n  <ShortName>hottub.tech</ShortName>\n  <Description>Search by Hottub</Description>\n  <LongName>Search by Hottub</LongName>\n  <InputEncoding>UTF-8</InputEncoding>\n  <Url type=\"text/html\" template=\"https://hottub.tech/?q={searchTerms}\"/>\n  <Url type=\"application/x-suggestions+json\" template=\"https://hottub.tech/suggest?q={searchTerms}\"/>\n</OpenSearchDescription>\n"
+
+@budget(max_heap_allocs: 0)
+pub fn classify_route_id(req: [u8], path: heart.http.SliceRange) -> u8 {
+    if heart.http.slice_eq_lit(req, path, "/") {
+        1u8
+    } else if heart.http.slice_eq_lit(req, path, "/search") {
+        2u8
+    } else if heart.http.slice_eq_lit(req, path, "/suggest") || heart.http.slice_eq_lit(req, path, "/v1/suggest") {
+        3u8
+    } else if heart.http.slice_eq_lit(req, path, "/developers") {
+        4u8
+    } else if heart.http.slice_eq_lit(req, path, "/pricing") {
+        5u8
+    } else if heart.http.slice_eq_lit(req, path, "/business") {
+        6u8
+    } else if heart.http.slice_eq_lit(req, path, "/privacy") {
+        7u8
+    } else if heart.http.slice_eq_lit(req, path, "/terms") {
+        8u8
+    } else if heart.http.slice_eq_lit(req, path, "/agents") {
+        9u8
+    } else if heart.http.slice_eq_lit(req, path, "/cli") {
+        10u8
+    } else if heart.http.slice_eq_lit(req, path, "/bot") {
+        11u8
+    } else if heart.http.slice_eq_lit(req, path, "/llms.txt") {
+        12u8
+    } else if heart.http.slice_eq_lit(req, path, "/robots.txt") {
+        13u8
+    } else if heart.http.slice_eq_lit(req, path, "/opensearch.xml") {
+        14u8
+    } else if heart.http.slice_eq_lit(req, path, "/favicon.svg") || heart.http.slice_eq_lit(req, path, "/healthz") {
+        15u8
+    } else {
+        0u8
+    }
+}
+
+/// Complete zero-allocation `HottubHttpWasmV1` router for **`https://hottub.tech`**.
+@budget(max_heap_allocs: 0)
+pub fn handle_hottub_tech_v1(req: [u8], mut out: [u8]) -> i32 {
+    let parsed = heart.http.parse_request_zero_alloc(req)
+    if !parsed.ok {
+        return -2i32
+    }
+
+    let route_id = classify_route_id(req, parsed.path)
+    let is_get_or_head = heart.http.slice_eq_lit(req, parsed.method, "GET")
+        || heart.http.slice_eq_lit(req, parsed.method, "HEAD")
+
+    if route_id == 0u8 {
+        let (w, bs) = begin_tech_html(mut out, 404u16, "no-store")
+        w_framed_head(mut out, mut w, "Not found · Search by Hottub", "Page not found on hottub.tech.", "/", false)
+        w_framed_header(mut out, mut w, "/")
+        heart.http.w_lit(mut out, mut w, "<main class=\"wrap\"><section class=\"head\"><h1>Page not found</h1><p class=\"lede\">No Phase-1 route matched <code>")
+        heart.http.w_xml_escaped(mut out, mut w, req, parsed.path.start, parsed.path.len)
+        heart.http.w_lit(mut out, mut w, "</code>.</p><div class=\"actions\"><a class=\"btn btn-primary\" href=\"/\">Back to Search</a><a class=\"btn btn-quiet\" href=\"/developers\">Developers</a></div></section></main>")
+        w_framed_footer(mut out, mut w)
+        return heart.http.finish_htrs_frame(mut out, w, bs)
+    }
+
+    if !admit_tech_route_method(route_id, is_get_or_head) {
+        let w = heart.http.begin_htrs_frame(mut out, 405u16, 3u16, "application/json; charset=utf-8")
+        heart.http.w_header_lit(mut out, mut w, "Allow", "GET, HEAD")
+        heart.http.w_header_lit(mut out, mut w, "Cache-Control", "no-store")
+        heart.http.w_header_lit(mut out, mut w, "X-Powered-By", HEART_TECH_POWERED_BY)
+        let bs = w.pos
+        heart.http.w_lit(mut out, mut w, "{\"error\":\"method_not_allowed\",\"allow\":\"GET, HEAD\"}\n")
+        return heart.http.finish_htrs_frame(mut out, w, bs)
+    }
+
+    // Route 1 & 2: Home (`/`) or SERP (`/?q=...`, `/search?q=...`)
+    if route_id == 1u8 || route_id == 2u8 {
+        let q_buf: [u8; 256] = [0u8; 256]
+        let (has_q, q_raw) = heart.http.find_param_raw(req, parsed.query, "q")
+        let q_len = if has_q {
+            heart.http.url_decode_clamped(req, q_raw, mut q_buf, 256u64)
+        } else {
+            0u64
+        }
+        let q_trimmed = trim_ascii_range(q_buf, q_len)
+
+        let scope_buf: [u8; 24] = [0u8; 24]
+        let (has_scope, scope_raw) = heart.http.find_param_raw(req, parsed.query, "scope")
+        let scope_len = if has_scope {
+            heart.http.url_decode_clamped(req, scope_raw, mut scope_buf, 24u64)
+        } else {
+            0u64
+        }
+        let sc = parse_scope_code(scope_buf, scope_len)
+        let scope_code = if admit_tech_scope_code(sc) { sc } else { 0u8 }
+
+        let safe_buf: [u8; 16] = [0u8; 16]
+        let (has_safe, safe_raw) = heart.http.find_param_raw(req, parsed.query, "safe")
+        let safe_len = if has_safe {
+            heart.http.url_decode_clamped(req, safe_raw, mut safe_buf, 16u64)
+        } else {
+            0u64
+        }
+        let sf = parse_safe_code(safe_buf, safe_len)
+        let safe_code = if admit_tech_safe_level(sf) { sf } else { 0u8 }
+
+        let fmt_buf: [u8; 16] = [0u8; 16]
+        let (has_fmt, fmt_raw) = heart.http.find_param_raw(req, parsed.query, "format")
+        let fmt_len = if has_fmt {
+            heart.http.url_decode_clamped(req, fmt_raw, mut fmt_buf, 16u64)
+        } else {
+            0u64
+        }
+        let fmt_code: u8 = if slice_eq_ci_lit(fmt_buf, 0u64, fmt_len, "json") {
+            2u8
+        } else if slice_eq_ci_lit(fmt_buf, 0u64, fmt_len, "md") {
+            1u8
+        } else {
+            0u8
+        }
+
+        if q_trimmed.len == 0u64 && fmt_code != 2u8 {
+            return render_home_page(mut out, scope_code, safe_code, fmt_code == 1u8)
+        }
+        return render_serp_page(req, parsed.body, mut out, q_buf, q_trimmed, scope_code, safe_code, fmt_code)
+    }
+
+    // Route 3: `/suggest` & `/v1/suggest`
+    if route_id == 3u8 {
+        let q_buf: [u8; 128] = [0u8; 128]
+        let (has_q, q_raw) = heart.http.find_param_raw(req, parsed.query, "q")
+        let q_len = if has_q {
+            heart.http.url_decode_clamped(req, q_raw, mut q_buf, 128u64)
+        } else {
+            0u64
+        }
+        let q_trimmed = trim_ascii_range(q_buf, q_len)
+        return render_suggest_json(req, parsed.body, mut out, q_buf, q_trimmed)
+    }
+
+    // Routes 4..=11: Framed `tech_site` pages
+    if route_id == 4u8 {
+        return render_developers_page(mut out)
+    }
+    if route_id == 5u8 {
+        let (has_s, s_raw) = heart.http.find_param_raw(req, parsed.query, "searches")
+        let searches = if has_s { parse_searches_param(req, s_raw) } else { TECH_DEFAULT_SEARCHES }
+        return render_pricing_page(mut out, searches)
+    }
+    if route_id == 6u8 {
+        return render_business_page(mut out)
+    }
+    if route_id == 7u8 {
+        return render_privacy_page(mut out)
+    }
+    if route_id == 8u8 {
+        return render_terms_page(mut out)
+    }
+    if route_id == 9u8 {
+        return render_agents_page(mut out)
+    }
+    if route_id == 10u8 {
+        return render_cli_page(mut out)
+    }
+    if route_id == 11u8 {
+        return render_bot_page(mut out)
+    }
+
+    // Route 12: `/llms.txt`
+    if route_id == 12u8 {
+        let w = heart.http.begin_htrs_frame(mut out, 200u16, 3u16, "text/plain; charset=utf-8")
+        heart.http.w_header_lit(mut out, mut w, "Cache-Control", "public, max-age=300")
+        heart.http.w_header_lit(mut out, mut w, "X-Content-Type-Options", "nosniff")
+        heart.http.w_header_lit(mut out, mut w, "X-Powered-By", HEART_TECH_POWERED_BY)
+        let bs = w.pos
+        heart.http.w_lit(mut out, mut w, HOME_MARKDOWN)
+        return heart.http.finish_htrs_frame(mut out, w, bs)
+    }
+
+    // Route 13: `/robots.txt`
+    if route_id == 13u8 {
+        let w = heart.http.begin_htrs_frame(mut out, 200u16, 3u16, "text/plain; charset=utf-8")
+        heart.http.w_header_lit(mut out, mut w, "Cache-Control", "public, max-age=300")
+        heart.http.w_header_lit(mut out, mut w, "X-Content-Type-Options", "nosniff")
+        heart.http.w_header_lit(mut out, mut w, "X-Powered-By", HEART_TECH_POWERED_BY)
+        let bs = w.pos
+        heart.http.w_lit(mut out, mut w, ROBOTS_TXT)
+        return heart.http.finish_htrs_frame(mut out, w, bs)
+    }
+
+    // Route 14: `/opensearch.xml`
+    if route_id == 14u8 {
+        let w = heart.http.begin_htrs_frame(mut out, 200u16, 3u16, "application/opensearchdescription+xml; charset=utf-8")
+        heart.http.w_header_lit(mut out, mut w, "Cache-Control", "public, max-age=3600")
+        heart.http.w_header_lit(mut out, mut w, "X-Content-Type-Options", "nosniff")
+        heart.http.w_header_lit(mut out, mut w, "X-Powered-By", HEART_TECH_POWERED_BY)
+        let bs = w.pos
+        heart.http.w_lit(mut out, mut w, OPENSEARCH_XML)
+        return heart.http.finish_htrs_frame(mut out, w, bs)
+    }
+
+    // Route 15: `/favicon.svg` or `/healthz`
+    if heart.http.slice_eq_lit(req, parsed.path, "/favicon.svg") {
+        let w = heart.http.begin_htrs_frame(mut out, 200u16, 3u16, "image/svg+xml; charset=utf-8")
+        heart.http.w_header_lit(mut out, mut w, "Cache-Control", "public, max-age=86400")
+        heart.http.w_header_lit(mut out, mut w, "X-Content-Type-Options", "nosniff")
+        heart.http.w_header_lit(mut out, mut w, "X-Powered-By", HEART_TECH_POWERED_BY)
+        let bs = w.pos
+        heart.http.w_lit(mut out, mut w, GLASS_SVG)
+        return heart.http.finish_htrs_frame(mut out, w, bs)
+    }
+
+    let w = heart.http.begin_htrs_frame(mut out, 200u16, 3u16, "application/json; charset=utf-8")
+    heart.http.w_header_lit(mut out, mut w, "Cache-Control", "no-store")
+    heart.http.w_header_lit(mut out, mut w, "X-Content-Type-Options", "nosniff")
+    heart.http.w_header_lit(mut out, mut w, "X-Powered-By", HEART_TECH_POWERED_BY)
+    let bs = w.pos
+    heart.http.w_lit(mut out, mut w, "{\"status\":\"ok\",\"site\":\"hottub.tech\",\"runtime\":\"heart-mod-wasm\",\"abi\":1,\"certified_kernels\":7}\n")
+    heart.http.finish_htrs_frame(mut out, w, bs)
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Offline Heart VM Verification Tests (`blood test --engine vm`, `caps: []`)
+// ─────────────────────────────────────────────────────────────────────────────
+
+priv struct TestReq {
+    method: str,
+    path: str,
+    query: str,
+    body: str,
+}
+
+priv fn test_build_req(tr: TestReq) -> Vec<u8> {
+    let b = std.bytes.Bytes.new()
+    b.push_str("HTRQ")
+    b.push_u32_le(1u32)
+    b.push_u32_le(11u32) // "hottub_tech"
+    b.push_u32_le(std.text.len(tr.method).to_u32())
+    b.push_u32_le(std.text.len(tr.path).to_u32())
+    b.push_u32_le(std.text.len(tr.query).to_u32())
+    b.push_u32_le(11u32) // "hottub.tech"
+    b.push_u32_le(std.text.len(tr.body).to_u32())
+    b.push_str("hottub_tech")
+    b.push_str(tr.method)
+    b.push_str(tr.path)
+    b.push_str(tr.query)
+    b.push_str("hottub.tech")
+    b.push_str(tr.body)
+    std.bytes.Bytes.into_vec(move b)
+}
+
+priv fn test_resp_status(out: [u8]) -> u16 {
+    out[4].to_u16() | (out[5].to_u16() << 8u16)
+}
+
+priv fn test_resp_contains(out: [u8], len: i32, needle: str) -> bool {
+    let n = len.to_u64()
+    let m = std.text.len(needle)
+    if m == 0u64 || n < m {
+        return false
+    }
+    let i: u64 = 0u64
+    while i + m <= n {
+        let ok = true
+        let j: u64 = 0u64
+        while j < m {
+            if out[i + j] != std.text.byte(needle, j) {
+                ok = false
+                break
+            }
+            j += 1u64
+        }
+        if ok {
+            return true
+        }
+        i += 1u64
+    }
+    false
+}
+
+test "Heart hottub.tech certified kernels enforce pricing, OrganicOnly, and scheme hygiene" {
+    assert admit_tech_route_method(1u8, true)
+    assert !admit_tech_route_method(1u8, false)
+    assert !admit_tech_route_method(0u8, true)
+    assert !admit_tech_route_method(16u8, true)
+
+    assert compute_tech_pricing_total_cents(0u64) == 0u64
+    assert compute_tech_pricing_total_cents(2500u64) == 0u64
+    assert compute_tech_pricing_total_cents(50000u64) == 2375u64
+    assert compute_tech_pricing_total_cents(200000u64) == 9875u64
+    assert compute_tech_pricing_total_cents(1000000u64) == 49875u64
+    assert compute_tech_pricing_total_cents(10000000u64) == 424875u64
+    assert compute_tech_pricing_total_cents(2000000000u64) == 0u64
+
+    assert admit_tech_organic_isolation(8500u32, 0u64) == 8500u32
+    assert admit_tech_organic_isolation(8500u32, 999999999u64) == 8500u32
+    assert admit_tech_organic_isolation(15000u32, 500u64) == 10000u32
+
+    assert admit_tech_url_scheme_code(1u8)
+    assert admit_tech_url_scheme_code(3u8)
+    assert !admit_tech_url_scheme_code(0u8)
+    assert !admit_tech_url_scheme_code(5u8)
+}
+
+test "Heart hottub.tech renders Home, SERP (live JSON + XSS safe), Suggest, Pricing, and all framed routes" {
+    let out = Vec.filled<u8>(65536u64, 0u8)
+
+    // 1. Home page
+    let req_home = test_build_req(TestReq { method: "GET", path: "/", query: "", body: "" })
+    let n_home = handle_hottub_tech_v1(req_home, mut out)
+    assert n_home > 1000i32
+    assert test_resp_status(out) == 200u16
+    assert test_resp_contains(out, n_home, "Search by Hottub · hottub.tech")
+    assert test_resp_contains(out, n_home, "I’m feeling spicy")
+    assert test_resp_contains(out, n_home, "/assets/home.css")
+    assert test_resp_contains(out, n_home, "https://maps.hottub.tech/")
+    assert !test_resp_contains(out, n_home, "chrome://")
+
+    // 2. Live SERP JSON projection + javascript: XSS link blocked fail-closed
+    let live_json = "{\"results\":[{\"title\":\"Spokane <Rust> Docs\",\"url\":\"https://docs.hottub.dev/heart\",\"snippet\":\"Zero-alloc Heart SSR on HottubWasm.\",\"vertical_kind\":\"technical_docs\",\"vertical_quality_bps\":9600},{\"title\":\"Bad Link\",\"url\":\"javascript:alert(1)\",\"snippet\":\"must be dropped\"}]}"
+    let req_serp = test_build_req(TestReq { method: "GET", path: "/", query: "q=heart+%3Cscript%3E&scope=web", body: live_json })
+    let n_serp = handle_hottub_tech_v1(req_serp, mut out)
+    assert n_serp > 1000i32
+    assert test_resp_status(out) == 200u16
+    assert test_resp_contains(out, n_serp, "Spokane &lt;Rust&gt; Docs")
+    assert test_resp_contains(out, n_serp, "Verified primary")
+    assert !test_resp_contains(out, n_serp, "javascript:alert(1)")
+    assert !test_resp_contains(out, n_serp, "<script>")
+
+    // 3. Pricing receipt with ?searches=10000000 ($4,248.75)
+    let req_price = test_build_req(TestReq { method: "GET", path: "/pricing", query: "searches=10000000", body: "" })
+    let n_price = handle_hottub_tech_v1(req_price, mut out)
+    assert n_price > 1000i32
+    assert test_resp_status(out) == 200u16
+    assert test_resp_contains(out, n_price, "$4,248.75")
+    assert test_resp_contains(out, n_price, "Scale with a $5,000 monthly limit covers this.")
+
+    // 4. Suggest JSON
+    let req_sug = test_build_req(TestReq { method: "GET", path: "/suggest", query: "q=heart", body: "" })
+    let n_sug = handle_hottub_tech_v1(req_sug, mut out)
+    assert n_sug > 32i32
+    assert test_resp_status(out) == 200u16
+    assert test_resp_contains(out, n_sug, "heart language")
+
+    // 5. Framed pages + discovery + method/404 enforcement
+    let req_dev = test_build_req(TestReq { method: "GET", path: "/developers", query: "", body: "" })
+    let n_dev = handle_hottub_tech_v1(req_dev, mut out)
+    assert test_resp_status(out) == 200u16
+    assert test_resp_contains(out, n_dev, "Web and local search, one call")
+
+    let req_biz = test_build_req(TestReq { method: "GET", path: "/business", query: "", body: "" })
+    let n_biz = handle_hottub_tech_v1(req_biz, mut out)
+    assert test_resp_status(out) == 200u16
+    assert test_resp_contains(out, n_biz, "Be found by people searching nearby")
+
+    let req_priv = test_build_req(TestReq { method: "GET", path: "/privacy", query: "", body: "" })
+    let n_priv = handle_hottub_tech_v1(req_priv, mut out)
+    assert test_resp_status(out) == 200u16
+    assert test_resp_contains(out, n_priv, "privacy@hottub.tech")
+
+    let req_terms = test_build_req(TestReq { method: "GET", path: "/terms", query: "", body: "" })
+    let n_terms = handle_hottub_tech_v1(req_terms, mut out)
+    assert test_resp_status(out) == 200u16
+    assert test_resp_contains(out, n_terms, "support@hottub.tech")
+
+    let req_agents = test_build_req(TestReq { method: "GET", path: "/agents", query: "", body: "" })
+    let n_agents = handle_hottub_tech_v1(req_agents, mut out)
+    assert test_resp_status(out) == 200u16
+    assert test_resp_contains(out, n_agents, "https://hottub.tech/mcp")
+
+    let req_cli = test_build_req(TestReq { method: "GET", path: "/cli", query: "", body: "" })
+    let n_cli = handle_hottub_tech_v1(req_cli, mut out)
+    assert test_resp_status(out) == 200u16
+    assert test_resp_contains(out, n_cli, "hottubtech")
+
+    let req_bot = test_build_req(TestReq { method: "GET", path: "/bot", query: "", body: "" })
+    let n_bot = handle_hottub_tech_v1(req_bot, mut out)
+    assert test_resp_status(out) == 200u16
+    assert test_resp_contains(out, n_bot, "HottubDotTechBot")
+
+    let req_post = test_build_req(TestReq { method: "POST", path: "/pricing", query: "", body: "" })
+    let _ = handle_hottub_tech_v1(req_post, mut out)
+    assert test_resp_status(out) == 405u16
+
+    let req_404 = test_build_req(TestReq { method: "GET", path: "/does-not-exist", query: "", body: "" })
+    let _ = handle_hottub_tech_v1(req_404, mut out)
+    assert test_resp_status(out) == 404u16
+}

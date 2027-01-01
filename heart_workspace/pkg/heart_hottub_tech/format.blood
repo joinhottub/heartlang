@@ -1,0 +1,404 @@
+// SPDX-License-Identifier: Apache-2.0 OR MIT
+// Copyright 2026 Hottub, Inc.
+//
+// Zero-allocation formatting, HTML/URL escaping, pricing math helpers, site-tile
+// hashing, and streaming `hottub.search.v1` JSON result parsing for `hottub.tech`.
+
+namespace heart.tech
+
+@inline(always)
+@budget(max_heap_allocs: 0)
+pub fn ascii_lower(b: u8) -> u8 {
+    if b >= 0x41u8 && b <= 0x5au8 {
+        b + 32u8
+    } else {
+        b
+    }
+}
+
+@budget(max_heap_allocs: 0)
+pub fn slice_eq_ci_lit(src: [u8], start: u64, len: u64, lit: str) -> bool {
+    let n = std.text.len(lit)
+    if len != n {
+        return false
+    }
+    let i: u64 = 0u64
+    while i < n {
+        if ascii_lower(src[start + i]) != ascii_lower(std.text.byte(lit, i)) {
+            return false
+        }
+        i += 1u64
+    }
+    true
+}
+
+@budget(max_heap_allocs: 0)
+pub fn buf_starts_with_ci(src: [u8], start: u64, len: u64, lit: str) -> bool {
+    let n = std.text.len(lit)
+    if len < n {
+        return false
+    }
+    let i: u64 = 0u64
+    while i < n {
+        if ascii_lower(src[start + i]) != ascii_lower(std.text.byte(lit, i)) {
+            return false
+        }
+        i += 1u64
+    }
+    true
+}
+
+/// Classify a candidate URL slice into a scheme code checked by Lean 4
+/// `admit_tech_url_scheme_code`: `1 = https://`, `2 = http://`, `3 = surf://`,
+/// `4 = safe relative /...` (refusing protocol-relative `//`), `0 = refused`.
+@budget(max_heap_allocs: 0)
+pub fn classify_url_scheme(src: [u8], start: u64, len: u64) -> u8 {
+    if len == 0u64 {
+        return 0u8
+    }
+    if buf_starts_with_ci(src, start, len, "https://") {
+        1u8
+    } else if buf_starts_with_ci(src, start, len, "http://") {
+        2u8
+    } else if buf_starts_with_ci(src, start, len, "surf://") {
+        3u8
+    } else if src[start] == 0x2fu8 && (len == 1u64 || src[start + 1u64] != 0x2fu8) {
+        4u8
+    } else {
+        0u8
+    }
+}
+
+/// Percent-encode a query parameter value (`qenc`) with zero heap allocations.
+@budget(max_heap_allocs: 0)
+pub fn w_qenc(mut out: [u8], mut w: heart.http.BufWriter, src: [u8], start: u64, len: u64) {
+    let hex = "0123456789ABCDEF"
+    let i: u64 = 0u64
+    while i < len {
+        let b = src[start + i]
+        let unreserved = (b >= 0x41u8 && b <= 0x5au8)
+            || (b >= 0x61u8 && b <= 0x7au8)
+            || (b >= 0x30u8 && b <= 0x39u8)
+            || b == 0x2du8
+            || b == 0x2eu8
+            || b == 0x5fu8
+            || b == 0x7eu8
+        if unreserved {
+            heart.http.w_byte(mut out, mut w, b)
+        } else if b == 0x20u8 {
+            heart.http.w_byte(mut out, mut w, 0x2bu8)
+        } else {
+            heart.http.w_byte(mut out, mut w, 0x25u8)
+            let hi = ((b >> 4u8) & 0x0fu8).to_u64()
+            let lo = (b & 0x0fu8).to_u64()
+            heart.http.w_byte(mut out, mut w, std.text.byte(hex, hi))
+            heart.http.w_byte(mut out, mut w, std.text.byte(hex, lo))
+        }
+        i += 1u64
+    }
+}
+
+/// Write an unsigned 64-bit integer with thousands commas (e.g. `200,000`).
+@budget(max_heap_allocs: 0)
+pub fn w_u64_grouped(mut out: [u8], mut w: heart.http.BufWriter, v: u64) {
+    if v == 0u64 {
+        heart.http.w_byte(mut out, mut w, 0x30u8)
+        return
+    }
+    let digits: [u8; 20] = [0u8; 20]
+    let len: u64 = 0u64
+    let cur = v
+    while cur > 0u64 {
+        digits[len] = (0x30u64 + (cur % 10u64)).to_u8()
+        cur = cur / 10u64
+        len += 1u64
+    }
+    let i = len
+    while i > 0u64 {
+        i -= 1u64
+        heart.http.w_byte(mut out, mut w, digits[i])
+        if i > 0u64 && (i % 3u64) == 0u64 {
+            heart.http.w_byte(mut out, mut w, 0x2cu8)
+        }
+    }
+}
+
+/// Write US cents as `$0.00`, `$98.75`, `$4,248.75` (always showing cents).
+@budget(max_heap_allocs: 0)
+pub fn w_money_cents(mut out: [u8], mut w: heart.http.BufWriter, cents: u64) {
+    let whole = cents / 100u64
+    let frac = cents % 100u64
+    heart.http.w_byte(mut out, mut w, 0x24u8)
+    w_u64_grouped(mut out, mut w, whole)
+    heart.http.w_byte(mut out, mut w, 0x2eu8)
+    heart.http.w_byte(mut out, mut w, (0x30u64 + (frac / 10u64)).to_u8())
+    heart.http.w_byte(mut out, mut w, (0x30u64 + (frac % 10u64)).to_u8())
+}
+
+/// Write US cents as `$10`, `$0.50`, `$1,000` (dropping `.00` on whole dollars).
+@budget(max_heap_allocs: 0)
+pub fn w_dollars_cents(mut out: [u8], mut w: heart.http.BufWriter, cents: u64) {
+    if (cents % 100u64) == 0u64 {
+        heart.http.w_byte(mut out, mut w, 0x24u8)
+        w_u64_grouped(mut out, mut w, cents / 100u64)
+    } else {
+        w_money_cents(mut out, mut w, cents)
+    }
+}
+
+/// Parse digits-only `?searches=` parameter capped at `TECH_MAX_SEARCHES`.
+@budget(max_heap_allocs: 0)
+pub fn parse_searches_param(src: [u8], r: heart.http.SliceRange) -> u64 {
+    let n: u64 = 0u64
+    let i: u64 = 0u64
+    while i < r.len {
+        let b = src[r.start + i]
+        if b >= 0x30u8 && b <= 0x39u8 {
+            n = n * 10u64 + (b - 0x30u8).to_u64()
+            if !admit_tech_search_count(n) {
+                return TECH_MAX_SEARCHES
+            }
+        }
+        i += 1u64
+    }
+    n
+}
+
+/// Compute effective cents per 1,000 searches rounded half-up.
+@budget(max_heap_allocs: 0)
+pub fn per_thousand_cents(total_cents: u64, searches: u64) -> u64 {
+    if searches == 0u64 {
+        return 0u64
+    }
+    (2u64 * total_cents * 1000u64 + searches) / (2u64 * searches)
+}
+
+/// Trim leading/trailing ASCII whitespace in a stack buffer, returning `(start, len)`.
+@budget(max_heap_allocs: 0)
+pub fn trim_ascii_range(buf: [u8], len: u64) -> heart.http.SliceRange {
+    let s: u64 = 0u64
+    while s < len && (buf[s] == 0x20u8 || buf[s] == 0x09u8 || buf[s] == 0x0au8 || buf[s] == 0x0du8) {
+        s += 1u64
+    }
+    let e = len
+    while e > s && (buf[e - 1u64] == 0x20u8 || buf[e - 1u64] == 0x09u8 || buf[e - 1u64] == 0x0au8 || buf[e - 1u64] == 0x0du8) {
+        e -= 1u64
+    }
+    heart.http.SliceRange { start: s, len: e - s }
+}
+
+/// Extract host slice from a URL (skipping `https://` / `http://` / `www.`).
+@budget(max_heap_allocs: 0)
+pub fn extract_host_range(src: [u8], start: u64, len: u64) -> heart.http.SliceRange {
+    let pos = start
+    let end = start + len
+    if buf_starts_with_ci(src, pos, end - pos, "https://") {
+        pos += 8u64
+    } else if buf_starts_with_ci(src, pos, end - pos, "http://") {
+        pos += 7u64
+    } else if buf_starts_with_ci(src, pos, end - pos, "surf://") {
+        pos += 7u64
+    }
+    if buf_starts_with_ci(src, pos, end - pos, "www.") {
+        pos += 4u64
+    }
+    let h_end = pos
+    while h_end < end && src[h_end] != 0x2fu8 && src[h_end] != 0x3fu8 && src[h_end] != 0x23u8 {
+        h_end += 1u64
+    }
+    heart.http.SliceRange { start: pos, len: h_end - pos }
+}
+
+/// Deterministic site-tile color class index `0..=11` (`.m0`..`.m11`) from host.
+@budget(max_heap_allocs: 0)
+pub fn host_tile_hue(src: [u8], host: heart.http.SliceRange) -> u32 {
+    let h = heart.http.fnv_slice(heart.http.FNV_OFFSET, src, host.start, host.len)
+    (h % 12u64).to_u32()
+}
+
+/// First uppercase ASCII monogram letter for a site tile (defaults to `'H'`).
+@budget(max_heap_allocs: 0)
+pub fn host_monogram(src: [u8], host: heart.http.SliceRange) -> u8 {
+    let i: u64 = 0u64
+    while i < host.len {
+        let b = src[host.start + i]
+        if b >= 0x61u8 && b <= 0x7au8 {
+            return b - 32u8
+        }
+        if (b >= 0x41u8 && b <= 0x5au8) || (b >= 0x30u8 && b <= 0x39u8) {
+            return b
+        }
+        i += 1u64
+    }
+    0x48u8
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Zero-Allocation Streaming JSON Parser for `hottub.search.v1` `HTRQ.body`
+// ─────────────────────────────────────────────────────────────────────────────
+
+/// Skip JSON whitespace starting at `pos` up to `end`.
+@budget(max_heap_allocs: 0)
+pub fn json_skip_ws(buf: [u8], pos: u64, end: u64) -> u64 {
+    let p = pos
+    while p < end && (buf[p] == 0x20u8 || buf[p] == 0x09u8 || buf[p] == 0x0au8 || buf[p] == 0x0du8) {
+        p += 1u64
+    }
+    p
+}
+
+/// Advance past a JSON string starting at opening `"` (`pos`). Returns index right after closing `"`.
+@budget(max_heap_allocs: 0)
+pub fn json_skip_string(buf: [u8], pos: u64, end: u64) -> u64 {
+    if pos >= end || buf[pos] != 0x22u8 {
+        return pos
+    }
+    let p = pos + 1u64
+    while p < end {
+        let b = buf[p]
+        if b == 0x5cu8 {
+            p += 2u64
+        } else if b == 0x22u8 {
+            return p + 1u64
+        } else {
+            p += 1u64
+        }
+    }
+    end
+}
+
+/// Advance past any JSON value (`{...}`, `[...]`, `"..."`, primitive) starting at `pos`.
+@budget(max_heap_allocs: 0)
+pub fn json_skip_value(buf: [u8], pos: u64, end: u64) -> u64 {
+    let p = json_skip_ws(buf, pos, end)
+    if p >= end {
+        return end
+    }
+    let ch = buf[p]
+    if ch == 0x22u8 {
+        return json_skip_string(buf, p, end)
+    }
+    if ch == 0x7bu8 || ch == 0x5bu8 {
+        let depth: u64 = 0u64
+        while p < end {
+            let b = buf[p]
+            if b == 0x22u8 {
+                p = json_skip_string(buf, p, end)
+            } else if b == 0x7bu8 || b == 0x5bu8 {
+                depth += 1u64
+                p += 1u64
+            } else if b == 0x7du8 || b == 0x5du8 {
+                depth -= 1u64
+                p += 1u64
+                if depth == 0u64 {
+                    return p
+                }
+            } else {
+                p += 1u64
+            }
+        }
+        return end
+    }
+    while p < end && buf[p] != 0x2cu8 && buf[p] != 0x7du8 && buf[p] != 0x5du8
+        && buf[p] != 0x20u8 && buf[p] != 0x09u8 && buf[p] != 0x0au8 && buf[p] != 0x0du8
+    {
+        p += 1u64
+    }
+    p
+}
+
+/// Locate the raw value range of top-level field `key` inside JSON object `obj`.
+@budget(max_heap_allocs: 0)
+pub fn json_find_obj_field(buf: [u8], obj: heart.http.SliceRange, key: str) -> (bool, heart.http.SliceRange) {
+    let end = obj.start + obj.len
+    let p = json_skip_ws(buf, obj.start, end)
+    if p >= end || buf[p] != 0x7bu8 {
+        return (false, heart.http.SliceRange { start: 0u64, len: 0u64 })
+    }
+    p += 1u64
+    while p < end {
+        p = json_skip_ws(buf, p, end)
+        if p >= end || buf[p] == 0x7du8 {
+            return (false, heart.http.SliceRange { start: 0u64, len: 0u64 })
+        }
+        if buf[p] == 0x2cu8 {
+            p += 1u64
+            continue
+        }
+        if buf[p] != 0x22u8 {
+            return (false, heart.http.SliceRange { start: 0u64, len: 0u64 })
+        }
+        let k_start = p + 1u64
+        let k_after = json_skip_string(buf, p, end)
+        let k_len = if k_after > k_start + 1u64 { k_after - 1u64 - k_start } else { 0u64 }
+        p = json_skip_ws(buf, k_after, end)
+        if p >= end || buf[p] != 0x3au8 {
+            return (false, heart.http.SliceRange { start: 0u64, len: 0u64 })
+        }
+        p = json_skip_ws(buf, p + 1u64, end)
+        let v_start = p
+        let v_end = json_skip_value(buf, p, end)
+        if heart.http.slice_eq_lit(buf, heart.http.SliceRange { start: k_start, len: k_len }, key) {
+            return (true, heart.http.SliceRange { start: v_start, len: v_end - v_start })
+        }
+        p = v_end
+    }
+    (false, heart.http.SliceRange { start: 0u64, len: 0u64 })
+}
+
+/// Unescape a JSON string token (`"..."`) into fixed stack buffer `dst`, returning byte length.
+@budget(max_heap_allocs: 0)
+pub fn json_unescape_into(buf: [u8], val: heart.http.SliceRange, mut dst: [u8]) -> u64 {
+    if val.len < 2u64 || buf[val.start] != 0x22u8 {
+        return 0u64
+    }
+    let end = val.start + val.len - 1u64
+    let i = val.start + 1u64
+    let out_len: u64 = 0u64
+    while i < end && out_len < dst.len {
+        let b = buf[i]
+        if b == 0x5cu8 && i + 1u64 < end {
+            let esc = buf[i + 1u64]
+            if esc == 0x22u8 || esc == 0x5cu8 || esc == 0x2fu8 {
+                dst[out_len] = esc
+                out_len += 1u64
+                i += 2u64
+            } else if esc == 0x6eu8 || esc == 0x72u8 || esc == 0x74u8 {
+                dst[out_len] = 0x20u8
+                out_len += 1u64
+                i += 2u64
+            } else if esc == 0x75u8 && i + 5u64 < end {
+                // Decode ASCII \u00XX or emit space for non-ASCII escapes in zero-alloc path
+                let d0 = heart.http.hex_nibble(buf[i + 2u64])
+                let d1 = heart.http.hex_nibble(buf[i + 3u64])
+                let d2 = heart.http.hex_nibble(buf[i + 4u64])
+                let d3 = heart.http.hex_nibble(buf[i + 5u64])
+                if d0 == 0i32 && d1 == 0i32 && d2 >= 0i32 && d3 >= 0i32 {
+                    let ch = ((d2 << 4i32) | d3).to_u8()
+                    if ch >= 0x20u8 && ch < 0x7fu8 {
+                        dst[out_len] = ch
+                        out_len += 1u64
+                    }
+                } else {
+                    dst[out_len] = 0x20u8
+                    out_len += 1u64
+                }
+                i += 6u64
+            } else {
+                dst[out_len] = esc
+                out_len += 1u64
+                i += 2u64
+            }
+        } else {
+            if b >= 0x20u8 {
+                dst[out_len] = b
+                out_len += 1u64
+            }
+            i += 1u64
+        }
+    }
+    while out_len > 0u64 && !heart.http.is_valid_utf8_range(dst, 0u64, out_len) {
+        out_len -= 1u64
+    }
+    out_len
+}

@@ -1,0 +1,436 @@
+// SPDX-License-Identifier: Apache-2.0 OR MIT
+// Copyright 2026 Hottub, Inc.
+//
+// Exact `hottub.tech` framed pages in pure zero-allocation Heart:
+// `/developers`, `/pricing` (live `?searches=` receipt via Lean 4 certified math),
+// `/business`, `/privacy`, `/terms`, `/agents`, `/cli`, and `/bot`.
+
+namespace heart.tech
+
+/// Render `GET /developers` (exact `tech_site/developers.rs` design & try-bar).
+@budget(max_heap_allocs: 0)
+pub fn render_developers_page(mut out: [u8]) -> i32 {
+    let (w, bs) = begin_tech_html(mut out, 200u16, "public, max-age=300")
+    w_framed_head(
+        mut out, mut w,
+        "Developers · Search by Hottub",
+        "The Search by Hottub API, MCP server, and command line: one JSON endpoint for web results and verified local places, 2,500 free calls a month.",
+        "/developers",
+        true,
+    )
+    w_framed_header(mut out, mut w, "/developers")
+
+    heart.http.w_lit(mut out, mut w, "<main class=\"wrap\"><section class=\"head\"><h1>Web and local search, one call</h1>")
+    heart.http.w_lit(mut out, mut w, "<p class=\"lede\">Search the web, verified local places, news, and events from one JSON endpoint or Streamable HTTP MCP server. No trackers, no profile cookies, 2,500 free searches every month.</p>")
+
+    // Try bar
+    heart.http.w_lit(mut out, mut w, "<div class=\"tryit\"><form class=\"try\" action=\"/\" method=\"get\" role=\"search\">")
+    heart.http.w_lit(mut out, mut w, "<span class=\"addr\"><b>GET</b> https://hottub.tech/?q=</span>")
+    heart.http.w_lit(mut out, mut w, "<label class=\"vh\" for=\"tryq\">Query</label>")
+    heart.http.w_lit(mut out, mut w, "<input id=\"tryq\" name=\"q\" value=\"coffee in spokane wa\" maxlength=\"256\" autocomplete=\"off\">")
+    heart.http.w_lit(mut out, mut w, "<input type=\"hidden\" name=\"format\" value=\"json\">")
+    heart.http.w_lit(mut out, mut w, "<button type=\"submit\">Run</button></form>")
+    heart.http.w_lit(mut out, mut w, "<p class=\"tryhelp\">Try live without a key (50 keyless calls/day per IP), or read <a href=\"/pricing\">Pricing</a>.</p></div>")
+
+    // Zero-JS CSS-only :has() tabbed sample response (JSON / Markdown)
+    heart.http.w_lit(mut out, mut w, "<div class=\"panel-code answer tabs-r\" style=\"margin-top:26px\">")
+    heart.http.w_lit(mut out, mut w, "<div class=\"bar\"><span class=\"label\">Sample response · hottub.search.v1</span>")
+    heart.http.w_lit(mut out, mut w, "<input type=\"radio\" name=\"ans\" id=\"a-json\" checked><label class=\"tl\" for=\"a-json\">JSON</label>")
+    heart.http.w_lit(mut out, mut w, "<input type=\"radio\" name=\"ans\" id=\"a-md\"><label class=\"tl\" for=\"a-md\">Markdown</label></div>")
+    heart.http.w_lit(mut out, mut w, "<div class=\"tp p-json\"><pre><code>{\n  <span class=\"k\">\"schema\"</span>: <span class=\"s\">\"hottub.search.v1\"</span>,\n  <span class=\"k\">\"query\"</span>: <span class=\"s\">\"coffee in spokane wa\"</span>,\n  <span class=\"k\">\"entities\"</span>: [{ <span class=\"k\">\"name\"</span>: <span class=\"s\">\"Cravens Coffee\"</span>, <span class=\"k\">\"locality\"</span>: <span class=\"s\">\"Spokane, WA, US\"</span> }],\n  <span class=\"k\">\"results\"</span>: [{ <span class=\"k\">\"title\"</span>: <span class=\"s\">\"Coffee Spokane WA | Jacob's Java\"</span>, <span class=\"k\">\"url\"</span>: <span class=\"s\">\"https://jacobsjava.com/\"</span> }]\n}</code></pre></div>")
+    heart.http.w_lit(mut out, mut w, "<div class=\"tp p-md\"><pre><code><span class=\"c\"># Search by Hottub: coffee in spokane wa</span>\n\n1. <span class=\"k\">**Cravens Coffee**</span> · 115 N Magnolia St · Spokane, WA\n2. [Jacob's Java](<span class=\"s\">https://jacobsjava.com/</span>)</code></pre></div>")
+    heart.http.w_lit(mut out, mut w, "</div></section>")
+
+    // Two-column docs
+    heart.http.w_lit(mut out, mut w, "<div class=\"docs\"><nav class=\"side\" aria-label=\"On this page\">")
+    heart.http.w_lit(mut out, mut w, "<div class=\"g\">Start</div><a href=\"#quickstart\">Quickstart</a><a href=\"#params\">Parameters</a><a href=\"#mcp\">MCP &amp; Agents</a>")
+    heart.http.w_lit(mut out, mut w, "<div class=\"g\">Limits</div><a href=\"#plans\">Plans &amp; speed</a><a href=\"#promises\">Promises</a></nav>")
+    heart.http.w_lit(mut out, mut w, "<div class=\"content\">")
+
+    heart.http.w_lit(mut out, mut w, "<section id=\"quickstart\"><h2>Quickstart</h2><ol class=\"steps\">")
+    heart.http.w_lit(mut out, mut w, "<li><h3>Call the API right away</h3><p>Keyless callers get 50 calls/day and 60 calls/minute without signing in.</p>")
+    heart.http.w_lit(mut out, mut w, "<pre class=\"code\"><code><span class=\"p\">$ </span>curl -s 'https://hottub.tech/v1?q=heart+language&amp;scope=all&amp;limit=10'</code></pre></li>")
+    heart.http.w_lit(mut out, mut w, "<li><h3>Add an API key for 2,500 free searches/month</h3><p>Send <code>Authorization: Bearer ht_...</code> on <code>/v1</code> or <code>/mcp</code>.</p></li>")
+    heart.http.w_lit(mut out, mut w, "<li><h3>Connect MCP or CLI</h3><p>Point any MCP client at <code>https://hottub.tech/mcp</code> or install <a href=\"/cli\">hottubtech</a>.</p></li>")
+    heart.http.w_lit(mut out, mut w, "</ol></section>")
+
+    heart.http.w_lit(mut out, mut w, "<section id=\"params\"><h2>Query parameters</h2><table class=\"tbl\"><thead><tr><th>Name</th><th>Values</th><th>Meaning</th></tr></thead><tbody>")
+    heart.http.w_lit(mut out, mut w, "<tr><td><code>q</code></td><td>UTF-8, max 256 bytes</td><td>Search query (required).</td></tr>")
+    heart.http.w_lit(mut out, mut w, "<tr><td><code>scope</code></td><td><code>all</code>, <code>web</code>, <code>places</code>, <code>news</code>, <code>events</code>, <code>images</code>, <code>videos</code>, <code>hottub</code></td><td>Result vertical filter.</td></tr>")
+    heart.http.w_lit(mut out, mut w, "<tr><td><code>safe</code></td><td><code>moderate</code>, <code>strict</code>, <code>off</code></td><td>SafeSearch filter level.</td></tr>")
+    heart.http.w_lit(mut out, mut w, "<tr><td><code>format</code></td><td><code>html</code>, <code>json</code>, <code>md</code></td><td>Response representation.</td></tr>")
+    heart.http.w_lit(mut out, mut w, "</tbody></table></section>")
+
+    heart.http.w_lit(mut out, mut w, "<section id=\"mcp\"><h2>MCP &amp; AI agents</h2><p>Streamable HTTP MCP lives at <code>https://hottub.tech/mcp</code> exposing tool <code>hottub_search</code>. Read <a href=\"/agents\">Guide for AI agents</a> or fetch <a href=\"/llms.txt\">/llms.txt</a>.</p></section>")
+
+    heart.http.w_lit(mut out, mut w, "<section id=\"plans\"><h2>Plans &amp; speed</h2><p>First <b>2,500</b> searches each month are free on every plan, then <b>$0.50 per 1,000</b> up to 5 million and <b>$0.35 per 1,000</b> above 5 million. <a href=\"/pricing\">Estimate your month on Pricing</a>.</p></section>")
+
+    heart.http.w_lit(mut out, mut w, "<section id=\"promises\"><h2>What stays true</h2><ul class=\"vow\">")
+    heart.http.w_lit(mut out, mut w, "<li><b>Organic-only ranking</b><span>No bid, plan, or account tier alters organic result ordering — mechanically proved in Lean 4.</span></li>")
+    heart.http.w_lit(mut out, mut w, "<li><b>Hard monthly spend caps</b><span>Calls past your chosen monthly limit are refused cleanly, never surprise-billed.</span></li>")
+    heart.http.w_lit(mut out, mut w, "<li><b>Zero tracking</b><span>Signed-out queries set no cookies and build no user profile.</span></li>")
+    heart.http.w_lit(mut out, mut w, "</ul></section></div></div></main>")
+
+    w_framed_footer(mut out, mut w)
+    heart.http.finish_htrs_frame(mut out, w, bs)
+}
+
+@budget(max_heap_allocs: 0)
+pub fn w_pricing_preset_link(
+    mut out: [u8],
+    mut w: heart.http.BufWriter,
+    val: u64,
+    current: u64,
+    label: str,
+) {
+    heart.http.w_lit(mut out, mut w, "<a href=\"/pricing?searches=")
+    w_u64_grouped_plain(mut out, mut w, val)
+    heart.http.w_lit(mut out, mut w, "#receipt\"")
+    if val == current {
+        heart.http.w_lit(mut out, mut w, " aria-current=\"true\"")
+    }
+    heart.http.w_byte(mut out, mut w, 0x3eu8)
+    heart.http.w_lit(mut out, mut w, label)
+    heart.http.w_lit(mut out, mut w, "</a>")
+}
+
+@budget(max_heap_allocs: 0)
+pub fn w_u64_grouped_plain(mut out: [u8], mut w: heart.http.BufWriter, v: u64) {
+    if v == 0u64 {
+        heart.http.w_byte(mut out, mut w, 0x30u8)
+        return
+    }
+    let digits: [u8; 20] = [0u8; 20]
+    let len: u64 = 0u64
+    let cur = v
+    while cur > 0u64 {
+        digits[len] = (0x30u64 + (cur % 10u64)).to_u8()
+        cur = cur / 10u64
+        len += 1u64
+    }
+    let i = len
+    while i > 0u64 {
+        i -= 1u64
+        heart.http.w_byte(mut out, mut w, digits[i])
+    }
+}
+
+/// Recommend plan + spend cap in cents matching `tech_site/pricing.rs`.
+@budget(max_heap_allocs: 0)
+pub fn w_pricing_recommendation(
+    mut out: [u8],
+    mut w: heart.http.BufWriter,
+    searches: u64,
+    total_cents: u64,
+) {
+    if searches <= TECH_FREE_MONTHLY {
+        heart.http.w_lit(mut out, mut w, "The free key covers this. No card needed.")
+        return
+    }
+    let per_k = per_thousand_cents(total_cents, searches)
+    if total_cents <= 1_000u64 {
+        heart.http.w_lit(mut out, mut w, "Developer with a $10 monthly limit covers this.")
+    } else if total_cents <= 5_000u64 {
+        heart.http.w_lit(mut out, mut w, "Developer with a $50 monthly limit covers this.")
+    } else if total_cents <= 10_000u64 {
+        heart.http.w_lit(mut out, mut w, "Developer with a $100 monthly limit covers this.")
+    } else if total_cents <= 50_000u64 {
+        heart.http.w_lit(mut out, mut w, "Developer with a $500 monthly limit covers this.")
+    } else if total_cents <= 100_000u64 {
+        heart.http.w_lit(mut out, mut w, "Developer with a $1,000 monthly limit covers this.")
+    } else if total_cents <= 250_000u64 {
+        heart.http.w_lit(mut out, mut w, "Scale with a $2,500 monthly limit covers this.")
+    } else if total_cents <= 500_000u64 {
+        heart.http.w_lit(mut out, mut w, "Scale with a $5,000 monthly limit covers this.")
+    } else if total_cents <= 1_000_000u64 {
+        heart.http.w_lit(mut out, mut w, "Scale with a $10,000 monthly limit covers this.")
+    } else if total_cents <= 2_500_000u64 {
+        heart.http.w_lit(mut out, mut w, "Scale with a $25,000 monthly limit covers this.")
+    } else {
+        heart.http.w_lit(mut out, mut w, "That is more than the highest limit. Write to <a href=\"mailto:support@hottub.tech\">support@hottub.tech</a> and we’ll set one that fits.")
+    }
+    heart.http.w_lit(mut out, mut w, " That works out to ")
+    w_money_cents(mut out, mut w, per_k)
+    heart.http.w_lit(mut out, mut w, " per 1,000. Searches past your limit are refused, never billed.")
+}
+
+/// Render `GET /pricing` with live zero-JS `?searches=` receipt computed by
+/// Lean 4.35.0–certified `compute_tech_pricing_total_cents`.
+@budget(max_heap_allocs: 0)
+pub fn render_pricing_page(mut out: [u8], searches: u64) -> i32 {
+    let n = if admit_tech_search_count(searches) { searches } else { TECH_MAX_SEARCHES }
+    let total_cents = compute_tech_pricing_total_cents(n)
+    let tier1_count = if n > TECH_FREE_MONTHLY {
+        let cap1 = if n < TECH_TIER1_CAP { n } else { TECH_TIER1_CAP }
+        cap1 - TECH_FREE_MONTHLY
+    } else {
+        0u64
+    }
+    let tier2_count = if n > TECH_TIER1_CAP { n - TECH_TIER1_CAP } else { 0u64 }
+    let tier1_cents = (tier1_count * 50u64 + 500u64) / 1000u64
+    let tier2_cents = (tier2_count * 35u64 + 500u64) / 1000u64
+
+    let (w, bs) = begin_tech_html(mut out, 200u16, "public, max-age=120")
+    w_framed_head(
+        mut out, mut w,
+        "Pricing · Search by Hottub",
+        "One price schedule for every API plan: first 2,500 searches free each month, then $0.50 per 1,000 up to 5 million and $0.35 per 1,000 after.",
+        "/pricing",
+        true,
+    )
+    w_framed_header(mut out, mut w, "/pricing")
+
+    heart.http.w_lit(mut out, mut w, "<main class=\"wrap\"><section class=\"pricehead\"><h1>One price list, hard spending limits</h1>")
+    heart.http.w_lit(mut out, mut w, "<p class=\"lede\">Every plan starts with 2,500 free searches a month. Volume discounts kick in automatically, and requests past your chosen monthly limit are refused — never overage-billed.</p></section>")
+
+    // Plans comparison table
+    heart.http.w_lit(mut out, mut w, "<section class=\"sec\"><div class=\"planscroll\"><table class=\"plans\"><thead><tr><th></th>")
+    heart.http.w_lit(mut out, mut w, "<th><span class=\"pn\">Free</span><span class=\"ps\">2,500 searches a month at no cost with attribution.</span><span class=\"pp\">$0<small>forever</small></span><a class=\"btn btn-quiet btn-sm\" href=\"/developers#quickstart\">Start free</a></th>")
+    heart.http.w_lit(mut out, mut w, "<th class=\"lit\"><span class=\"pn\">Developer</span><span class=\"ps\">Pay as you go after 2,500 free searches, with a monthly limit you choose.</span><span class=\"pp\">$0.50<small>per 1,000 searches</small></span><a class=\"btn btn-primary btn-sm\" href=\"/developers#quickstart\">Get a key</a></th>")
+    heart.http.w_lit(mut out, mut w, "<th><span class=\"pn\">Scale</span><span class=\"ps\">Automatic $0.35/1,000 above 5 million searches/month and higher speed limits.</span><span class=\"pp\">$0.35<small>per 1,000 above 5M</small></span><a class=\"btn btn-quiet btn-sm\" href=\"/developers#quickstart\">Get a key</a></th>")
+    heart.http.w_lit(mut out, mut w, "</tr></thead><tbody>")
+    heart.http.w_lit(mut out, mut w, "<tr><th>Free monthly allowance</th><td class=\"num\">2,500</td><td class=\"lit num\">2,500</td><td class=\"num\">2,500</td></tr>")
+    heart.http.w_lit(mut out, mut w, "<tr><th>Speed limit</th><td class=\"num\">60 / min</td><td class=\"lit num\">600 / min</td><td class=\"num\">1,500 / min</td></tr>")
+    heart.http.w_lit(mut out, mut w, "<tr><th>Monthly spending limits</th><td>Hard stop at 2,500</td><td class=\"lit\">$10, $50, $100, $500 or $1,000</td><td>$1,000, $2,500, $5,000, $10,000 or $25,000</td></tr>")
+    heart.http.w_lit(mut out, mut w, "<tr><th>Attribution required</th><td>Yes</td><td class=\"lit yes\">No</td><td class=\"yes\">No</td></tr>")
+    heart.http.w_lit(mut out, mut w, "<tr><th>JSON /v1 + Streamable MCP</th><td class=\"yes\">Included</td><td class=\"lit yes\">Included</td><td class=\"yes\">Included</td></tr>")
+    heart.http.w_lit(mut out, mut w, "</tbody></table></div>")
+
+    heart.http.w_lit(mut out, mut w, "<div class=\"keyless\"><div><h3>Trying without a key</h3><p>Keyless requests to <code>/v1</code> and <code>/mcp</code> allow <b>50 calls/day</b> and <b>60/minute</b> per IP.</p></div>")
+    heart.http.w_lit(mut out, mut w, "<div><h3>30-day price notice</h3><p>We give at least 30 days’ notice before any price changes, and every tier discount applies automatically.</p></div></div></section>")
+
+    // Interactive zero-JS Receipt Calculator
+    heart.http.w_lit(mut out, mut w, "<section class=\"sec\"><h2>Work out a month</h2><div class=\"calc-grid\"><div class=\"calc\">")
+    heart.http.w_lit(mut out, mut w, "<form action=\"/pricing#receipt\" method=\"get\"><label for=\"searches\">Searches per month</label><div class=\"row\">")
+    heart.http.w_lit(mut out, mut w, "<input id=\"searches\" name=\"searches\" inputmode=\"numeric\" value=\"")
+    w_u64_grouped(mut out, mut w, n)
+    heart.http.w_lit(mut out, mut w, "\"><button class=\"btn btn-primary\" type=\"submit\">Calculate</button></div></form>")
+    heart.http.w_lit(mut out, mut w, "<div class=\"presets\">")
+    w_pricing_preset_link(mut out, mut w, 2_500u64, n, "2,500")
+    w_pricing_preset_link(mut out, mut w, 50_000u64, n, "50,000")
+    w_pricing_preset_link(mut out, mut w, 200_000u64, n, "200,000")
+    w_pricing_preset_link(mut out, mut w, 1_000_000u64, n, "1,000,000")
+    w_pricing_preset_link(mut out, mut w, 10_000_000u64, n, "10,000,000")
+    heart.http.w_lit(mut out, mut w, "</div><p class=\"hint\">Computed server-side in zero-allocation Heart using Lean 4.35.0–certified arithmetic (works with JavaScript disabled).</p></div>")
+
+    // Serrated receipt
+    heart.http.w_lit(mut out, mut w, "<div class=\"receipt\" id=\"receipt\"><h2>Your month</h2><p class=\"for num\">")
+    w_u64_grouped(mut out, mut w, n)
+    if n == 1u64 {
+        heart.http.w_lit(mut out, mut w, " search</p>")
+    } else {
+        heart.http.w_lit(mut out, mut w, " searches</p>")
+    }
+    heart.http.w_lit(mut out, mut w, "<div class=\"ln\"><span>First 2,500 searches</span><span>Free</span></div>")
+    heart.http.w_lit(mut out, mut w, "<div class=\"ln")
+    if tier1_count == 0u64 {
+        heart.http.w_lit(mut out, mut w, " zero")
+    }
+    heart.http.w_lit(mut out, mut w, "\"><span>")
+    w_u64_grouped(mut out, mut w, tier1_count)
+    heart.http.w_lit(mut out, mut w, " at $0.50 per 1,000</span><span>")
+    w_money_cents(mut out, mut w, tier1_cents)
+    heart.http.w_lit(mut out, mut w, "</span></div>")
+
+    heart.http.w_lit(mut out, mut w, "<div class=\"ln")
+    if tier2_count == 0u64 {
+        heart.http.w_lit(mut out, mut w, " zero")
+    }
+    heart.http.w_lit(mut out, mut w, "\"><span>")
+    if tier2_count == 0u64 {
+        heart.http.w_lit(mut out, mut w, "Above 5 million at $0.35 per 1,000")
+    } else {
+        w_u64_grouped(mut out, mut w, tier2_count)
+        heart.http.w_lit(mut out, mut w, " at $0.35 per 1,000")
+    }
+    heart.http.w_lit(mut out, mut w, "</span><span>")
+    w_money_cents(mut out, mut w, tier2_cents)
+    heart.http.w_lit(mut out, mut w, "</span></div>")
+
+    heart.http.w_lit(mut out, mut w, "<div class=\"tot\"><span>Total</span><span>")
+    w_money_cents(mut out, mut w, total_cents)
+    heart.http.w_lit(mut out, mut w, "</span></div><p class=\"after\">")
+    w_pricing_recommendation(mut out, mut w, n, total_cents)
+    heart.http.w_lit(mut out, mut w, "</p></div></div></section></main>")
+
+    w_framed_footer(mut out, mut w)
+    heart.http.finish_htrs_frame(mut out, w, bs)
+}
+
+/// Render `GET /business` (exact `tech_site/business.rs` structure & copy).
+@budget(max_heap_allocs: 0)
+pub fn render_business_page(mut out: [u8]) -> i32 {
+    let (w, bs) = begin_tech_html(mut out, 200u16, "public, max-age=300")
+    w_framed_head(
+        mut out, mut w,
+        "Business · Search by Hottub",
+        "Claim your place for free, reach people searching nearby with a labelled sponsored answer, and see how HottubDotTechBot treats your website.",
+        "/business",
+        true,
+    )
+    w_framed_header(mut out, mut w, "/business")
+
+    heart.http.w_lit(mut out, mut w, "<main class=\"wrap\"><section class=\"bizhead\"><div>")
+    heart.http.w_lit(mut out, mut w, "<h1>Be found by people searching nearby</h1>")
+    heart.http.w_lit(mut out, mut w, "<p class=\"lede\">Search by Hottub shows local businesses and public places beside web results. Claiming your place is free, and no amount of money moves a result.</p>")
+    heart.http.w_lit(mut out, mut w, "<form class=\"find\" action=\"/\" method=\"get\" role=\"search\"><label class=\"vh\" for=\"fq\">Your business name and town</label>")
+    heart.http.w_lit(mut out, mut w, "<input type=\"hidden\" name=\"scope\" value=\"places\"><input id=\"fq\" name=\"q\" placeholder=\"Your business name and town\" maxlength=\"256\" autocomplete=\"off\">")
+    heart.http.w_lit(mut out, mut w, "<button type=\"submit\">Find it</button></form><p class=\"findnote\">Open your place from the results, then choose Claim.</p></div>")
+
+    heart.http.w_lit(mut out, mut w, "<div class=\"mock\" role=\"img\" aria-label=\"How a sponsored answer looks: one labelled sponsored card above three results\">")
+    heart.http.w_lit(mut out, mut w, "<p class=\"q\">plumber near me</p>")
+    heart.http.w_lit(mut out, mut w, "<div class=\"sp\"><span class=\"lab\">Sponsored, paid by Example Plumbing Co.</span><b>Same-day repairs near you</b><span>plumbing.example</span></div>")
+    heart.http.w_lit(mut out, mut w, "<div class=\"r\"><b>Example Pipe &amp; Drain</b><span>Place, 2.1 km away, open until 6 pm</span></div>")
+    heart.http.w_lit(mut out, mut w, "<div class=\"r\"><b>Emergency plumbing: what to do first</b><span>city.example</span></div>")
+    heart.http.w_lit(mut out, mut w, "<div class=\"r\"><b>Example Heating &amp; Plumbing</b><span>Place, 3.4 km away</span></div>")
+    heart.http.w_lit(mut out, mut w, "<p class=\"cap\">One labelled card, above the results. It never changes, hides or reorders them.</p></div></section>")
+
+    heart.http.w_lit(mut out, mut w, "<section class=\"sec\"><h2>What you can do here</h2><p class=\"sub\">Pick the line that sounds like you.</p><div class=\"who\">")
+    heart.http.w_lit(mut out, mut w, "<div id=\"claim\"><h3>You run a shop or service</h3><div><p>Your place is probably listed already, from Overture Maps data. Claim it to fix your hours, phone number and website, so people who find you can reach you.</p><p>Free, with no plan to buy.</p></div><a class=\"btn btn-quiet go\" href=\"#fq\">Find your place</a></div>")
+    heart.http.w_lit(mut out, mut w, "<div id=\"advertise\"><h3>You want more customers</h3><div><p>A sponsored answer is one labelled card above organic results. Bid in an honest second-price auction (from $0.01/click), pay only when a person clicks, with zero visitor tracking.</p></div><a class=\"btn btn-primary go\" href=\"https://hottubads.com/\" target=\"_blank\" rel=\"noopener noreferrer\">Advertise on Hottub</a></div>")
+    heart.http.w_lit(mut out, mut w, "<div id=\"apps\"><h3>You build an app or agent</h3><div><p>Integrate organic web and local search via <a href=\"/developers\">/v1</a> or Streamable HTTP <a href=\"/agents\">MCP</a>.</p></div><a class=\"btn btn-quiet go\" href=\"/developers\">Read API docs</a></div>")
+    heart.http.w_lit(mut out, mut w, "<div id=\"websites\"><h3>You publish a website</h3><div><p>HottubDotTechBot reads robots.txt first, fetches one page at a time from each site, and is never used to train AI models. Verify your domain and submit XML sitemaps in <a href=\"https://webmasters.hottub.tech/\" target=\"_blank\" rel=\"noopener noreferrer\">Webmasters by Hottub</a>.</p></div><a class=\"btn btn-quiet go\" href=\"/bot\">How HottubDotTechBot works</a></div>")
+    heart.http.w_lit(mut out, mut w, "</div></section>")
+
+    heart.http.w_lit(mut out, mut w, "<section class=\"sec\"><h2>What money can’t buy</h2><ul class=\"cant\">")
+    heart.http.w_lit(mut out, mut w, "<li><b>A higher place in results</b><span>Payment never changes the order of results. The ranking service is built without the price list.</span></li>")
+    heart.http.w_lit(mut out, mut w, "<li><b>A competitor’s absence</b><span>A sponsored card sits separately above organic results. It never removes, hides or reorders one.</span></li>")
+    heart.http.w_lit(mut out, mut w, "<li><b>Your customers’ data</b><span>Sponsored answers match the search, not a profile of the person. Signed-out searches set no cookies.</span></li>")
+    heart.http.w_lit(mut out, mut w, "</ul></section></main>")
+
+    w_framed_footer(mut out, mut w)
+    heart.http.finish_htrs_frame(mut out, w, bs)
+}
+
+/// Render `GET /privacy` (exact `.docs.near` two-column legal page).
+@budget(max_heap_allocs: 0)
+pub fn render_privacy_page(mut out: [u8]) -> i32 {
+    let (w, bs) = begin_tech_html(mut out, 200u16, "public, max-age=300")
+    w_framed_head(
+        mut out, mut w,
+        "Privacy · Search by Hottub",
+        "What Search by Hottub (hottub.tech) receives, keeps, and never builds: no cookies for signed-out search, no tracking profiles.",
+        "/privacy",
+        true,
+    )
+    w_framed_header(mut out, mut w, "/privacy")
+
+    heart.http.w_lit(mut out, mut w, "<main class=\"wrap\"><section class=\"head\"><h1>Privacy</h1>")
+    heart.http.w_lit(mut out, mut w, "<p class=\"lede\">What Search by Hottub sees when you search, what is kept, and what is never built.</p>")
+    heart.http.w_lit(mut out, mut w, "<p class=\"updated\">Last updated 31 December 2026.</p></section>")
+    heart.http.w_lit(mut out, mut w, "<div class=\"docs near\"><nav class=\"side\" aria-label=\"On this page\">")
+    heart.http.w_lit(mut out, mut w, "<a href=\"#searching\">Searching signed out</a><a href=\"#cookies\">Cookies &amp; trackers</a><a href=\"#api\">API keys &amp; accounts</a><a href=\"#contact\">Contact</a></nav>")
+    heart.http.w_lit(mut out, mut w, "<div class=\"content legal\">")
+    heart.http.w_lit(mut out, mut w, "<section id=\"searching\"><h2>Searching signed out</h2><p class=\"short\"><b>In short:</b> Signed-out searches set no cookies, require no account, and build no user profile.</p><p>When you query <code>hottub.tech</code>, the query string, chosen scope, and SafeSearch setting are processed to return matching web pages, places, and instant answers. We do not link queries into cross-session advertising profiles.</p></section>")
+    heart.http.w_lit(mut out, mut w, "<section id=\"cookies\"><h2>Cookies &amp; trackers</h2><p class=\"short\"><b>In short:</b> Zero third-party scripts, zero analytics pixels, zero ad-tech beacons.</p><p>Every page carries a strict <code>Content-Security-Policy</code> with <code>Referrer-Policy: no-referrer</code>. Outbound result links do not pass your search query via HTTP Referer.</p></section>")
+    heart.http.w_lit(mut out, mut w, "<section id=\"api\"><h2>API keys &amp; accounts</h2><p class=\"short\"><b>In short:</b> Account cookies exist only if you explicitly sign in to manage API keys, saved places, or claims.</p><p>If you sign in with a Hottub account, Hottub’s account policy (<code>joinhottub.com/privacy</code>) applies to your account record; API usage counters track call volume per key solely for rate limiting and billing caps.</p></section>")
+    heart.http.w_lit(mut out, mut w, "<section id=\"contact\"><h2>Contact</h2><p>Write to <a href=\"mailto:privacy@hottub.tech\">privacy@hottub.tech</a> for privacy questions or data requests.</p></section>")
+    heart.http.w_lit(mut out, mut w, "</div></div></main>")
+
+    w_framed_footer(mut out, mut w)
+    heart.http.finish_htrs_frame(mut out, w, bs)
+}
+
+/// Render `GET /terms` (exact `.docs.near` two-column legal page).
+@budget(max_heap_allocs: 0)
+pub fn render_terms_page(mut out: [u8]) -> i32 {
+    let (w, bs) = begin_tech_html(mut out, 200u16, "public, max-age=300")
+    w_framed_head(
+        mut out, mut w,
+        "Terms · Search by Hottub",
+        "Terms of use for Search by Hottub (hottub.tech), the Search API (/v1), and MCP server (/mcp).",
+        "/terms",
+        true,
+    )
+    w_framed_header(mut out, mut w, "/terms")
+
+    heart.http.w_lit(mut out, mut w, "<main class=\"wrap\"><section class=\"head\"><h1>Terms</h1>")
+    heart.http.w_lit(mut out, mut w, "<p class=\"lede\">Plain terms for people searching hottub.tech and developers calling the API.</p>")
+    heart.http.w_lit(mut out, mut w, "<p class=\"updated\">Last updated 31 December 2026.</p></section>")
+    heart.http.w_lit(mut out, mut w, "<div class=\"docs near\"><nav class=\"side\" aria-label=\"On this page\">")
+    heart.http.w_lit(mut out, mut w, "<a href=\"#use\">Using Search</a><a href=\"#api\">API &amp; resale</a><a href=\"#pricing\">Pricing &amp; notice</a><a href=\"#availability\">Availability</a><a href=\"#contact\">Contact</a></nav>")
+    heart.http.w_lit(mut out, mut w, "<div class=\"content legal\">")
+    heart.http.w_lit(mut out, mut w, "<section id=\"use\"><h2>Using Search</h2><p class=\"short\"><b>In short:</b> Use Search for humans and honest agents; don’t abuse rate limits or scrape HTML pages.</p><p>Automated callers should use <code>/v1</code>, <code>/mcp</code>, or <code>/?format=json</code>/<code>md</code> within published quotas rather than scraping HTML pages.</p></section>")
+    heart.http.w_lit(mut out, mut w, "<section id=\"api\"><h2>API &amp; resale</h2><p class=\"short\"><b>In short:</b> Build products on top of Search, but don’t resell raw access to the API itself.</p><p>You may embed Search by Hottub results inside your application or agent workflow (with attribution on the Free plan). Re-packaging or reselling direct API access as a competing search API proxy is prohibited.</p></section>")
+    heart.http.w_lit(mut out, mut w, "<section id=\"pricing\"><h2>Pricing &amp; notice</h2><p class=\"short\"><b>In short:</b> At least 30 days’ notice before any price increases; hard monthly spending caps protect you from surprise bills.</p><p>Paid plans bill strictly up to the monthly spend cap you configure. Requests beyond that cap are refused cleanly.</p></section>")
+    heart.http.w_lit(mut out, mut w, "<section id=\"availability\"><h2>Availability</h2><p class=\"short\"><b>In short:</b> Provided as-is with no uptime SLA warranty.</p><p>We work to keep Search by Hottub fast and dependable, but do not promise uninterrupted availability.</p></section>")
+    heart.http.w_lit(mut out, mut w, "<section id=\"contact\"><h2>Contact</h2><p>Questions about these terms go to <a href=\"mailto:support@hottub.tech\">support@hottub.tech</a>.</p></section>")
+    heart.http.w_lit(mut out, mut w, "</div></div></main>")
+
+    w_framed_footer(mut out, mut w)
+    heart.http.finish_htrs_frame(mut out, w, bs)
+}
+
+/// Render `GET /agents` (AI agent & MCP discovery guide).
+@budget(max_heap_allocs: 0)
+pub fn render_agents_page(mut out: [u8]) -> i32 {
+    let (w, bs) = begin_tech_html(mut out, 200u16, "public, max-age=300")
+    w_framed_head(
+        mut out, mut w,
+        "For agents · Search by Hottub",
+        "Connect AI agents to Search by Hottub via Streamable HTTP MCP (/mcp), JSON Search API (/v1), Markdown results, and /llms.txt.",
+        "/agents",
+        true,
+    )
+    w_framed_header(mut out, mut w, "/agents")
+
+    heart.http.w_lit(mut out, mut w, "<main class=\"wrap\"><section class=\"head\"><h1>Search by Hottub for AI agents</h1>")
+    heart.http.w_lit(mut out, mut w, "<p class=\"lede\">Deterministic JSON, clean Markdown, and a Streamable HTTP MCP server — ready without an account (50 free keyless calls/day) or 2,500/month with a free key.</p></section>")
+    heart.http.w_lit(mut out, mut w, "<div class=\"docs near\"><nav class=\"side\" aria-label=\"On this page\"><a href=\"#mcp\">MCP server</a><a href=\"#json\">JSON &amp; Markdown</a><a href=\"#discovery\">Discovery files</a></nav><div class=\"content\">")
+    heart.http.w_lit(mut out, mut w, "<section id=\"mcp\"><h2>Streamable HTTP MCP</h2><p>Add <code>https://hottub.tech/mcp</code> to your MCP client configuration to call tool <code>hottub_search</code>:</p>")
+    heart.http.w_lit(mut out, mut w, "<pre class=\"code\"><code>{\n  \"mcpServers\": {\n    \"hottub-search\": { \"url\": \"https://hottub.tech/mcp\" }\n  }\n}</code></pre></section>")
+    heart.http.w_lit(mut out, mut w, "<section id=\"json\"><h2>JSON &amp; Markdown formats</h2><p>Request structured JSON via <code>GET https://hottub.tech/v1?q=...</code> or clean Markdown via <code>GET https://hottub.tech/?q=...&amp;format=md</code> (or <code>Accept: text/markdown</code>).</p></section>")
+    heart.http.w_lit(mut out, mut w, "<section id=\"discovery\"><h2>Discovery endpoints</h2><ul><li><a href=\"/llms.txt\">/llms.txt</a> — machine-readable agent guide</li><li><a href=\"/developers\">/developers</a> — full API documentation &amp; schema</li><li><a href=\"/cli\">/cli</a> — native command-line search &amp; local stdio MCP bridge</li></ul></section></div></div></main>")
+
+    w_framed_footer(mut out, mut w)
+    heart.http.finish_htrs_frame(mut out, w, bs)
+}
+
+/// Render `GET /cli` (`hottubtech` command line guide).
+@budget(max_heap_allocs: 0)
+pub fn render_cli_page(mut out: [u8]) -> i32 {
+    let (w, bs) = begin_tech_html(mut out, 200u16, "public, max-age=300")
+    w_framed_head(
+        mut out, mut w,
+        "CLI · Search by Hottub",
+        "Search the web and local places from your terminal or run a local MCP stdio bridge with the native hottubtech CLI.",
+        "/cli",
+        true,
+    )
+    w_framed_header(mut out, mut w, "/cli")
+
+    heart.http.w_lit(mut out, mut w, "<main class=\"wrap\"><section class=\"head\"><h1>Search from the command line</h1>")
+    heart.http.w_lit(mut out, mut w, "<p class=\"lede\"><code>hottubtech</code> is a fast, single-binary LeanRust CLI for terminal search, JSON piping, and local stdio MCP integration.</p></section>")
+    heart.http.w_lit(mut out, mut w, "<div class=\"docs near\"><nav class=\"side\" aria-label=\"On this page\"><a href=\"#usage\">Examples</a><a href=\"#mcp\">Local MCP stdio</a><a href=\"#keys\">API keys</a></nav><div class=\"content\">")
+    heart.http.w_lit(mut out, mut w, "<section id=\"usage\"><h2>Usage examples</h2>")
+    heart.http.w_lit(mut out, mut w, "<pre class=\"code\"><code><span class=\"p\">$ </span>hottubtech search \"heart language wasm\"\n<span class=\"p\">$ </span>hottubtech search --scope places \"coffee in spokane wa\" --json\n<span class=\"p\">$ </span>hottubtech mcp</code></pre></section>")
+    heart.http.w_lit(mut out, mut w, "<section id=\"mcp\"><h2>Local stdio MCP bridge</h2><p>Run <code>hottubtech mcp</code> to expose <code>hottub_search</code> over standard I/O for local coding agents and editors.</p></section>")
+    heart.http.w_lit(mut out, mut w, "<section id=\"keys\"><h2>Keyless &amp; keyed modes</h2><p>Works out of the box without a key (50 calls/day). Set <code>HOTTUB_SEARCH_KEY</code> for 2,500 free searches/month or higher plans on <a href=\"/pricing\">Pricing</a>.</p></section></div></div></main>")
+
+    w_framed_footer(mut out, mut w)
+    heart.http.finish_htrs_frame(mut out, w, bs)
+}
+
+/// Render `GET /bot` (`HottubDotTechBot/1.0` & RFC 9421 Web Bot Auth).
+@budget(max_heap_allocs: 0)
+pub fn render_bot_page(mut out: [u8]) -> i32 {
+    let (w, bs) = begin_tech_html(mut out, 200u16, "public, max-age=300")
+    w_framed_head(
+        mut out, mut w,
+        "HottubDotTechBot · Search by Hottub",
+        "How HottubDotTechBot crawls the public web, honors robots.txt, verifies identity with RFC 9421 Web Bot Auth, and never trains AI models.",
+        "/bot",
+        true,
+    )
+    w_framed_header(mut out, mut w, "/bot")
+
+    heart.http.w_lit(mut out, mut w, "<main class=\"wrap\"><section class=\"head\"><h1>HottubDotTechBot (formerly HottubBot)</h1>")
+    heart.http.w_lit(mut out, mut w, "<p class=\"lede\">The public search crawler for Search by Hottub. Reads <code>robots.txt</code> first, fetches politely, signs requests with RFC 9421 Ed25519 Web Bot Auth, and never trains AI models.</p></section>")
+    heart.http.w_lit(mut out, mut w, "<div class=\"docs near\"><nav class=\"side\" aria-label=\"On this page\"><a href=\"#identity\">Identity</a><a href=\"#wba\">Web Bot Auth (RFC 9421)</a><a href=\"#robots\">Controlling crawling</a></nav><div class=\"content\">")
+    heart.http.w_lit(mut out, mut w, "<section id=\"identity\"><h2>Identity</h2><p>User-Agent: <code>Mozilla/5.0 (compatible; HottubDotTechBot/1.0; +https://hottub.tech/bot)</code><br>robots.txt tokens: <code>HottubDotTechBot</code> (primary) and <code>HottubBot</code> (legacy alias, still honored).</p></section>")
+    heart.http.w_lit(mut out, mut w, "<section id=\"wba\"><h2>Cryptographic verification (Web Bot Auth, RFC 9421)</h2><p>HottubDotTechBot signs crawl requests with Ed25519 HTTP Message Signatures (<code>Signature-Agent: \"https://hottub.tech\"</code>, <code>tag=\"web-bot-auth\"</code>) so Cloudflare, AWS WAF, Akamai, Fastly, and origin servers can verify crawler authenticity cryptographically. Public keys live at <code>/.well-known/http-message-signatures-directory</code>.</p></section>")
+    heart.http.w_lit(mut out, mut w, "<section id=\"robots\"><h2>Controlling crawling</h2><pre class=\"code\"><code>User-agent: HottubDotTechBot\nDisallow: /private/</code></pre><p>Verify your domain and submit XML sitemaps in <a href=\"https://webmasters.hottub.tech/\" target=\"_blank\" rel=\"noopener noreferrer\">Webmasters by Hottub</a>.</p></section></div></div></main>")
+
+    w_framed_footer(mut out, mut w)
+    heart.http.finish_htrs_frame(mut out, w, bs)
+}

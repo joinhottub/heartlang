@@ -1,0 +1,15 @@
+/// Heart (`Heart by Hottub`) zero-allocation freestanding `wasm32` `HottubHTTP`
+/// `mod_wasm` cartridge implementing `https://hottub.tech` Phase 1 (`caps: []`,
+/// zero host imports, zero `unsafe`, 128 KiB Lean 4–certified static I/O slab).
+Package {
+    name: "heart_hottub_tech_wasm"
+    version: "0.1.0"
+    entry: "heart.cartridge.hottub_tech.root"
+    deps: [
+        Dep { name: "heart_http", caps: [] },
+        Dep { name: "heart_hottub_tech", caps: [] },
+    ]
+    caps: []
+    test_caps: []
+    ffi: Ffi { symbols: ["hottub_http_*"] }
+}
