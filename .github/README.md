@@ -61,7 +61,8 @@ heart run
 ```
 
 `heart test` ends with `ok: 2 tests passed`, and `heart run` prints `x..x..x.`, a rhythm called tresillo. Change the 3 and the
-8 in `src/hello.heart` and run it again.
+8 in `src/hello.heart` and run it again. For a quick try one file is enough: `heart test rhythm.heart` and `heart run rhythm.heart`
+need no project.
 
 `heart help` lists every command. `heart doctor` says what is here and what is missing, `heart update` fetches a newer Heart,
 and `heart remove --yes` takes it all away. Tests need nothing else; `heart run` and `heart build` need a C compiler, which a
