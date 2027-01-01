@@ -9,6 +9,7 @@
 </p>
 
 <p align="center">
+  <a href="#get-heart"><b>Get Heart</b></a> ·
   <a href="https://heart.hottub.tech">Website</a> ·
   <a href="https://heart.hottub.tech/playground">Play a beat</a> ·
   <a href="https://heart.hottub.tech/docs">Docs</a> ·
@@ -33,40 +34,65 @@ compiler and its libraries are Blood's, unchanged, and [Blood's own README](/REA
 - **A `heart` command** that writes a beat down as notes, checks and seals WebAssembly modules, and turns marked functions
   into Rust so that they can be proved.
 
-## Try it
+## Get Heart
 
-With nothing to install, [the playground](https://heart.hottub.tech/playground) plays a beat in your browser.
-
-On a Mac with Apple silicon or on Linux, get Blood and run Heart's tests:
+On a Mac with Apple silicon, or on Linux with an x86-64 or ARM processor. On Windows, inside WSL:
 
 ```sh
-curl -fsSL https://blood-lang.org/install.sh | sh
-export PATH="$HOME/.blood/bin:$PATH"
-
-git clone --depth 1 https://github.com/joinhottub/heartlang
-cd heartlang/heart_workspace
-blood test --engine vm
+curl -fsSL https://github.com/joinhottub/heartlang/releases/latest/download/heart-$(uname -sm | tr ' ' -).tar.gz | tar -xzC ~ && ~/.heart/bin/heart setup
 ```
 
-The answer ends with `passed=2 failed=0` and a few zeros more. Now put a test of your own at the end of
-`pkg/heart_music/lib.blood` and run the last line again:
+It asks nothing and needs no administrator. Heart goes into `~/.heart`, fetches the Blood compiler it was tried with (about
+135 MB, from Blood's own release), checks its fingerprint, and adds one line to the file your shell reads at its start. In a
+new terminal:
+
+```sh
+heart new hello
+cd hello
+heart test
+heart run
+```
+
+The last line prints `x..x..x.`, a rhythm called tresillo. Change the 3 and the 8 in `src/hello.heart` and run it again.
+
+`heart help` lists every command. `heart doctor` says what is here and what is missing, `heart update` fetches a newer Heart,
+and `heart remove --yes` takes it all away. Tests need nothing else; `heart run` and `heart build` need a C compiler, which a
+Mac gets with `xcode-select --install`.
+
+Nothing to install: [the playground](https://heart.hottub.tech/playground) plays a beat in your browser.
+
+### With a coding agent
+
+Paste this:
+
+> Install the Heart language with the line under "Get Heart" on https://github.com/joinhottub/heartlang, then read what
+> `heart skill` prints, and write me a small program with a rhythm in it.
+
+What an agent needs to know is in [one file](/skills/heart/SKILL.md), and `heart skill` prints it together with the guide to
+the language. Nothing asks a question, `heart doctor --json` answers in JSON, and once Heart is installed it also works where
+an agent may write only inside the project.
+
+## What it looks like
 
 ```rust
-test "the first step plays a D, the second rests" {
-    provide { BeatClock.Fixed, NoteEmit.Mock } {
-        assert heart_beat_tick(0u32, 62u32) == 62u32
-        assert heart_beat_tick(1u32, 62u32) == 0u32
-        assert trigger_heartbeat(3u32, 0u32)
-    }
+namespace hello
+
+/// Is there a beat on this step? The beats are spread over the steps as evenly as they go.
+pub fn pulse(step: u32, beats: u32, steps: u32) -> bool {
+    step * beats % steps < beats
+}
+
+test "three beats in eight steps make the tresillo" {
+    assert drawn(3, 8) == "x..x..x."
 }
 ```
 
-`trigger_heartbeat` needs a clock and something to play notes on. Here `provide` gives it a clock that stands still and an
-instrument that makes no sound, so the test needs neither time nor speakers.
+The whole program is what `heart new` writes: [the program](/crates/heart-cli/start/src/hello.heart),
+[its tests](/crates/heart-cli/start/src/hello_tests.heart) and [what it may reach](/crates/heart-cli/start/package.heart).
 
 > [!NOTE]
-> The Rust parts in `crates/`, and with them the `heart` command, can't be built outside Hottub yet. They use LeanRust and
-> other Hottub libraries that aren't public.
+> The `heart` command is Rust, in `crates/`. It can't be built outside Hottub yet, because it uses LeanRust and other Hottub
+> libraries that aren't public. Each [release](https://github.com/joinhottub/heartlang/releases) has it ready to run.
 
 ## What is where
 
@@ -77,6 +103,7 @@ instrument that makes no sound, so the test needs neither time nor speakers.
 | [`crates/heart-verified`](/crates/heart-verified) | The proved rules, in Rust and Lean |
 | [`crates/heart-core`](/crates/heart-core) | Rhythms, scales, chords and written-down beats |
 | [`crates/heart-cli`](/crates/heart-cli) | The `heart` command |
+| [`skills/heart`](/skills/heart) | The guide for coding agents |
 | Everything else | Blood, as Anomaly publishes it |
 
 [HEART.md](/HEART.md) has the technical details.

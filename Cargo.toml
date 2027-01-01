@@ -4,6 +4,7 @@ members = [
     "crates/heart-verified",
     "crates/heart-core",
     "crates/heart-cli",
+    "crates/heart-pack",
 ]
 
 [workspace.package]

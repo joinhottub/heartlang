@@ -16,6 +16,7 @@ dependencies = [
  "heart-core",
  "heart-verified",
  "hottub-blood-core",
+ "hottub-seal-core",
  "hottub-web-primitives",
 ]
 
@@ -27,6 +28,13 @@ dependencies = [
  "hottub-blood-core",
  "hottub-seal-core",
  "hottub-web-primitives",
+]
+
+[[package]]
+name = "heart-pack"
+version = "0.1.0"
+dependencies = [
+ "hottub-seal-core",
 ]
 
 [[package]]

@@ -7,11 +7,16 @@
 //! (`Heart by Hottub`)**, Hottub's surgical MIT fork of `anomalyco/blood` paired
 //! with Lean 4.35.0 proofs and first-class deterministic music primitives.
 
+mod home;
+mod project;
+mod setup;
+mod start;
+
 use std::collections::BTreeMap;
 use std::env;
 use std::fs;
 use std::path::{Path, PathBuf};
-use std::process::{Command, ExitCode};
+use std::process::ExitCode;
 
 use heart_core::music::{generate_euclidean_heartbeat_score, ScaleKind};
 use heart_core::prove_bridge::extract_certified_to_leanrust;
@@ -29,22 +34,6 @@ use heart_verified::{
 };
 use hottub_blood_core::{BloodNeedsSet, BloodTargetProfile};
 use hottub_web_primitives::JsonValue;
-
-fn resolve_blood_compiler() -> Option<PathBuf> {
-    if let Ok(explicit) = env::var("HEART_COMPILER_BIN").or_else(|_| env::var("BLOOD_BIN")) {
-        let p = PathBuf::from(explicit);
-        if p.is_file() {
-            return Some(p);
-        }
-    }
-    if let Ok(home) = env::var("HOME") {
-        let p = PathBuf::from(home).join(".blood/bin/blood");
-        if p.is_file() {
-            return Some(p);
-        }
-    }
-    None
-}
 
 fn cmd_version() -> ExitCode {
     let mut obj = BTreeMap::new();
@@ -233,38 +222,23 @@ fn cmd_prove(args: &[String]) -> ExitCode {
     }
 }
 
-fn cmd_delegate_compiler(sub: &str, args: &[String]) -> ExitCode {
-    let Some(bin) = resolve_blood_compiler() else {
-        eprintln!("heart {sub}: compiler binary not found (install ~/.blood/bin/blood or set HEART_COMPILER_BIN)");
+/// `heart test` takes the machine that Heart's tests are made for: it needs no C compiler, and every run is the same.
+fn cmd_test(args: &[String]) -> ExitCode {
+    let other = ["--engine", "--release", "--asan", "--tsan", "--ubsan", "--fuzz", "--guard", "--trace", "--list"];
+    let machine = !args.iter().any(|a| other.iter().any(|flag| a.starts_with(flag)));
+    let own = if machine { vec!["--engine".to_string(), "vm".to_string()] } else { Vec::new() };
+    project::command("test", &[own.as_slice(), args].concat(), &[])
+}
+
+fn cmd_build_wasm(args: &[String]) -> ExitCode {
+    if !HeartBuildProfile::canonical_wasm_mvp().is_admitted() {
+        eprintln!("heart build-wasm: Lean 4 profile check refused");
         return ExitCode::from(1);
-    };
-    let mut cmd = Command::new(bin);
-    match sub {
-        "check" => {
-            cmd.arg("check").args(args);
-        }
-        "test" => {
-            // Default to deterministic offline VM engine for Heart packages.
-            cmd.arg("test").arg("--engine").arg("vm").args(args);
-        }
-        "build-wasm" => {
-            if !HeartBuildProfile::canonical_wasm_mvp().is_admitted() {
-                eprintln!("heart build-wasm: Lean 4 profile check refused");
-                return ExitCode::from(1);
-            }
-            let (cpu_flag, base_args) = heart_wasm_build_flags();
-            cmd.env("BLOOD_CPU", cpu_flag).args(base_args).args(args);
-        }
-        _ => return ExitCode::from(2),
     }
-    match cmd.status() {
-        Ok(st) if st.success() => ExitCode::SUCCESS,
-        Ok(st) => ExitCode::from(st.code().unwrap_or(1) as u8),
-        Err(e) => {
-            eprintln!("heart {sub}: failed to spawn compiler: {e}");
-            ExitCode::from(1)
-        }
-    }
+    let (cpu_flag, base_args) = heart_wasm_build_flags();
+    // The first of them is the compiler's command, `build`.
+    let all: Vec<String> = base_args[1..].iter().map(|a| a.to_string()).chain(args.iter().cloned()).collect();
+    project::command(base_args[0], &all, &[("BLOOD_CPU", cpu_flag)])
 }
 
 fn cmd_seal_wasm(args: &[String]) -> ExitCode {
@@ -317,35 +291,67 @@ fn cmd_seal_wasm(args: &[String]) -> ExitCode {
     }
 }
 
+const HELP: &str = "\
+Begin
+  heart new NAME        a small program with a rhythm and its tests
+  heart check           read it for mistakes
+  heart test            run its tests
+  heart run             run it
+  heart build           make a program of it (-o FILE, --release)
+
+Read
+  heart guide           the language; heart guide std: its library; heart guide list: everything
+  heart skill           what a coding agent should read first (--write FOLDER saves it)
+  heart COMMAND -h      more about one of the compiler's commands
+
+Music and proofs
+  heart beat            a beat, written down as notes (--bpm 96 --scale dorian --pulses 5 --steps 8 --bars 2)
+  heart sonify WORD     how an outcome sounds: certified, passed, warning or refused
+  heart inspect FILE    what a file needs from outside
+  heart prove FILE      its marked functions as Rust, ready for a proof (--out FILE)
+
+WebAssembly
+  heart build-wasm ENTRY -o FILE
+  heart seal-wasm FILE FILE   (--max-pages 64)
+
+This computer
+  heart setup           fetch the compiler and make heart known to your shell (--no-path)
+  heart doctor          what is here and what is missing (--json)
+  heart update          fetch the newest Heart
+  heart remove          take Heart off this computer
+  heart version         everything about this version, as JSON
+
+Everything else goes to the compiler: lint, map, show, pkg, bench, profile, rewrite, toolchain.";
+
 fn main() -> ExitCode {
     let args: Vec<String> = env::args().collect();
-    let Some(sub) = args.get(1).map(String::as_str) else {
-        eprintln!(
-            "Heart by Hottub v{HEART_VERSION} (surgical MIT fork of anomalyco/blood + Lean 4.35.0 + Music)\n\
-             Commands:\n  \
-             heart version\n  \
-             heart beat [--bpm 96 --scale dorian --pulses 5 --steps 8 --bars 2]\n  \
-             heart sonify <certified|passed|warning|refused>\n  \
-             heart inspect <file.blood> [--pkg <package.blood>]\n  \
-             heart prove <file.blood> [--out <certified.rs>]\n  \
-             heart check [args...]\n  \
-             heart test [args...]\n  \
-             heart build-wasm [args...]\n  \
-             heart seal-wasm <in.wasm> <out.sealed.wasm> [--max-pages 64]"
-        );
+    let Some(sub) = args.get(1).map(String::as_str).filter(|sub| !["help", "--help", "-h"].contains(sub)) else {
+        println!("Heart {HEART_VERSION}, a language for music and small WebAssembly programs\n{HEART_SITE_URL}\n\n{HELP}");
         return ExitCode::SUCCESS;
     };
     let rest = &args[2..];
     match sub {
-        "version" | "--version" | "-V" => cmd_version(),
+        "version" => cmd_version(),
+        "--version" | "-V" => {
+            println!("heart {HEART_VERSION}");
+            ExitCode::SUCCESS
+        }
+        "setup" => setup::setup(rest),
+        "doctor" => setup::doctor(rest),
+        "update" => setup::update(),
+        "remove" => setup::remove(rest),
+        "skill" => setup::skill(rest),
+        "new" => start::command(rest),
         "beat" => cmd_beat(rest),
         "sonify" => cmd_sonify(rest),
         "inspect" => cmd_inspect(rest),
         "prove" => cmd_prove(rest),
-        "check" | "test" | "build-wasm" => cmd_delegate_compiler(sub, rest),
+        "test" => cmd_test(rest),
+        "build-wasm" => cmd_build_wasm(rest),
         "seal-wasm" => cmd_seal_wasm(rest),
+        verb if project::VERBS.contains(&verb) => project::command(verb, rest, &[]),
         other => {
-            eprintln!("heart: unknown command `{other}` (run `heart` with no args for help)");
+            eprintln!("heart: there is no command \"{other}\". heart help lists them.");
             ExitCode::from(2)
         }
     }

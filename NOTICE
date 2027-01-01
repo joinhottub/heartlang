@@ -17,6 +17,12 @@ THIRD-PARTY-NOTICES.md). Hottub's open-source Heart overlay additions (Heart
 LeanRust verified kernels, Heart core music & proof engine, Heart CLI, and
 Heart standard packages under crates/ and heart_workspace/) are dual-licensed
 under MIT OR Apache-2.0 so anyone may use, fork, and contribute freely.
+Their texts are HEART_LICENSE_MIT.txt and HEART_LICENSE_APACHE.txt.
+
+The ready-made heart command in this project's releases also contains Hottub
+libraries whose source is not public yet. The command is free to use and to
+pass on unchanged. It fetches the Blood compiler from Blood's own release; that
+compiler is Anomaly's, under the MIT License.
 
 Heart is an independent open-source project maintained by Hottub and its
 contributors at github.com/joinhottub/heartlang and is not affiliated with,

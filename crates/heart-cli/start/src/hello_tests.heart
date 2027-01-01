@@ -1,0 +1,17 @@
+namespace hello
+
+test "three beats in eight steps make the tresillo" {
+    assert drawn(3, 8) == "x..x..x."
+}
+
+test "there are as many beats as were asked for" {
+    for steps in 1..=16u32 {
+        for beats in 0..=steps {
+            let count: u32 = 0
+            for step in 0..steps {
+                if pulse(step, beats, steps) { count += 1 }
+            }
+            assert count == beats
+        }
+    }
+}

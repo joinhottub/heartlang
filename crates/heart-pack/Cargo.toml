@@ -1,0 +1,17 @@
+[package]
+name = "heart-pack"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+homepage.workspace = true
+repository.workspace = true
+publish = false
+description = "Packs the built heart command into the archives that people download. Run by hand for a release."
+
+[dependencies]
+hottub-seal-core = { path = "../../../hottub/engines/hottub-seal-core", default-features = false, features = ["alloc"] }
+
+[lints]
+workspace = true

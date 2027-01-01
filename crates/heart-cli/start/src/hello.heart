@@ -1,0 +1,20 @@
+namespace hello
+
+/// Is there a beat on this step? The beats are spread over the steps as evenly as they go.
+pub fn pulse(step: u32, beats: u32, steps: u32) -> bool {
+    step * beats % steps < beats
+}
+
+/// A rhythm as a line of text: x is a beat, a dot is a rest.
+pub fn drawn(beats: u32, steps: u32) -> str {
+    let line: str = ""
+    for step in 0..steps {
+        line.push(if pulse(step, beats, steps) { "x" } else { "." })
+    }
+    line
+}
+
+pub fn main() needs { std.sys.Stdio } fails { std.sys.IoError } {
+    // Change the 3 and the 8, and run it again.
+    std.sys.Stdio.write_out("${drawn(3, 8)}\n")?
+}
