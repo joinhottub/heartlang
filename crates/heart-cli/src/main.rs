@@ -7,6 +7,22 @@
 //! (`Heart by Hottub`)**, Hottub's surgical MIT fork of `anomalyco/blood` paired
 //! with Lean 4.35.0 proofs and first-class deterministic music primitives.
 
+/// As the standard one, but nobody has to read to the end: `heart setup | head -1` still sets everything up.
+macro_rules! println {
+    ($($said:tt)*) => {{
+        use std::io::Write as _;
+        let _ = writeln!(std::io::stdout(), $($said)*);
+    }};
+}
+
+/// The same without a new line.
+macro_rules! print {
+    ($($said:tt)*) => {{
+        use std::io::Write as _;
+        let _ = write!(std::io::stdout(), $($said)*);
+    }};
+}
+
 mod home;
 mod project;
 mod setup;
