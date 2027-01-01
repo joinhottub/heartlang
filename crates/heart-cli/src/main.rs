@@ -477,7 +477,11 @@ fn cmd_seal_wasm(args: &[String]) -> ExitCode {
             }
             Err(e) => {
                 let _ = fs::remove_file(&post_path);
-                eprintln!("heart seal-wasm --opt: failed to run wasm-opt: {e}");
+                if e.kind() == std::io::ErrorKind::NotFound {
+                    eprintln!("heart seal-wasm: this needs wasm-opt, and it is missing on this computer. It comes with Binaryen: `brew install binaryen`, or your Linux's package binaryen");
+                } else {
+                    eprintln!("heart seal-wasm --opt: failed to run wasm-opt: {e}");
+                }
                 return ExitCode::from(1);
             }
         }
