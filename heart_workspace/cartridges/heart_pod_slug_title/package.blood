@@ -1,0 +1,15 @@
+/// Zero-allocation Heart `wasm32` Harmonic Pod (`transform.text.v1`, `caps: []`).
+///
+/// Turns any page title or heading into a clean lowercase ASCII hyphenated slug
+/// capped at 128 bytes, with zero host imports and zero heap allocation.
+Package {
+    name: "heart_pod_slug_title"
+    version: "0.1.0"
+    entry: "heart.cartridge.pod_slug_title.root"
+    deps: [
+        Dep { name: "heart_harmonic", caps: [] },
+    ]
+    caps: []
+    test_caps: []
+    ffi: Ffi { symbols: ["transform", "heart_pod_slug_title_root"] }
+}

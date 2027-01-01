@@ -1,0 +1,19 @@
+/// Pure capability-free (`caps: []`) Heart audio policy, rational `PPQN = 960`
+/// symbolic music, and ear-safe mixer package interoperating with Harmonic by Hottub's
+/// public audio surfaces (`surf://midi`, `surf://mixer`, `surf://pods`, and
+/// `audio_program_policy`).
+///
+/// Trust Envelope & Trade-Secret Boundary:
+/// - Contains ONLY public policy predicates, rational symbolic timing (`PPQN = 960`),
+///   Euclidean rhythm generation, and ear-safe unity-gain / solo-mute algebra.
+/// - ZERO proprietary Harmonic DSP stages, filter coefficients, or real-time
+///   audio callback code appear here.
+Package {
+    name: "heart_audio"
+    version: "0.1.0"
+    deps: [
+        Dep { name: "heart_music", caps: [] },
+    ]
+    caps: []
+    test_caps: []
+}

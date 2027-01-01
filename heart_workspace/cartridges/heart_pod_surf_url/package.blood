@@ -1,0 +1,16 @@
+/// Zero-allocation Heart `wasm32` Harmonic Pod (`transform.text.v1`, `caps: []`).
+///
+/// Enforces Harmonic's Public Internal-URL Standard (`surf://` only) as a pure
+/// zero-import sandboxed WebAssembly Pod with exact `transform.text.v1` size-probe
+/// semantics and Lean 4–verified static slab `reserve`.
+Package {
+    name: "heart_pod_surf_url"
+    version: "0.1.0"
+    entry: "heart.cartridge.pod_surf_url.root"
+    deps: [
+        Dep { name: "heart_harmonic", caps: [] },
+    ]
+    caps: []
+    test_caps: []
+    ffi: Ffi { symbols: ["transform", "heart_pod_surf_url_root"] }
+}

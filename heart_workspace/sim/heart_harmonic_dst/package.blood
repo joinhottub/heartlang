@@ -1,0 +1,13 @@
+/// Offline Heart Deterministic Simulation Testing (DST) & Chaos Twin for
+/// Harmonic by Hottub's browser policies, WebUI frames, Private Mode, Tab Harbor,
+/// Downloads, and `surf://pods` (`caps: []`, `blood test --engine vm`).
+Package {
+    name: "heart_harmonic_dst"
+    version: "0.1.0"
+    deps: [
+        Dep { name: "heart_harmonic", caps: [] },
+        Dep { name: "heart_music", caps: [] },
+    ]
+    caps: []
+    test_caps: []
+}

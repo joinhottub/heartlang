@@ -1,0 +1,42 @@
+// SPDX-License-Identifier: Apache-2.0 OR MIT
+// Copyright 2026 Hottub, Inc.
+//
+// Zero-allocation (`@budget(max_heap_allocs: 0)`) Heart Harmonic Pod attaching
+// to Harmonic's `transform.text.v1` seam (`surf://pods`, `caps: []`, zero imports).
+
+namespace heart.cartridge.pod_slug_title
+
+/// Harmonic `transform.text.v1` seam export: `transform(ptr: i32, len: i32, out: i32, cap: i32) -> i32`.
+@budget(max_heap_allocs: 0)
+@export("transform")
+pub fn transform(input: [u8], mut out: [u8]) -> i32 {
+    heart.harmonic.slugify_title_into(input, mut out)
+}
+
+/// Keep-alive link anchor trimmed automatically by `heart seal-wasm --trim-alloc`.
+@budget(max_heap_allocs: 0)
+@export("heart_pod_slug_title_root")
+pub fn root(flag: u32) -> u32 {
+    if flag == 0x4850_534Cu32 {
+        let sample: [u8; 4] = [0x48u8, 0x69u8, 0x21u8, 0x20u8]
+        let out: [u8; 8] = [0u8; 8]
+        let _ = transform(sample, mut out)
+    }
+    0x4850_534Cu32
+}
+
+test "Heart transform.text.v1 slug-title pod slugifies cleanly with size-probe safety" {
+    // `Harmonic & Heart!` (17 B) -> `harmonic-heart` (14 B)
+    let raw: [u8; 17] = [
+        0x48u8, 0x61u8, 0x72u8, 0x6Du8, 0x6Fu8, 0x6Eu8, 0x69u8, 0x63u8, 0x20u8,
+        0x26u8, 0x20u8,
+        0x48u8, 0x65u8, 0x61u8, 0x72u8, 0x74u8, 0x21u8,
+    ]
+    let short_buf: [u8; 4] = [0x33u8; 4]
+    assert transform(raw, mut short_buf) == 14i32
+    assert short_buf[0] == 0x33u8
+
+    let full_buf: [u8; 32] = [0u8; 32]
+    assert transform(raw, mut full_buf) == 14i32
+    assert full_buf[0] == 0x68u8 && full_buf[8] == 0x2Du8 && full_buf[13] == 0x74u8
+}

@@ -1,0 +1,63 @@
+LeanRust certificate
+fragment: leanrust-core-3
+status: CERTIFIED
+lean: leanprover/lean4:v4.35.0
+fingerprint: blake3:0f13c04af2905362beeca6c0ba225a802bdcfd56ca41ebdf2ddd871f9c435dfc
+kernel_blake3: a43e174c84a900ff2bd78eb830b695b2ea902c17c77178598b92db2a0042a900
+proof_blake3: c8296339e34fa576375003467664107e3a525b79eca4628f0383ebd85733c312
+overflow_freedom: PROVED (SafeUnhackable / cmdSafe for all fixed-width integer ops)
+axioms: AUDITED (standard Lean foundational axioms only; 0 sorry, 0 compiler axioms)
+
+admit_audio_realtime_buffer_protection (/Users/jeffpittman/Developer/heart/crates/heart-audio-verified/src/certified.rs:16)
+  theorem: Generated.admit_audio_realtime_buffer_protection_unhackable (SafeUnhackable; axioms: propext, Classical.choice, Quot.sound)
+  ensures: 4
+  theorem: Generated.admit_audio_realtime_buffer_protection_typed (axioms: propext, Quot.sound)
+  theorem: Generated.admit_audio_realtime_buffer_protection_noninterfering (axioms: propext)
+  noninterference: claimed for confidentiality and integrity
+
+admit_audio_declick_ramp_bounds (/Users/jeffpittman/Developer/heart/crates/heart-audio-verified/src/certified.rs:38)
+  theorem: Generated.admit_audio_declick_ramp_bounds_unhackable (SafeUnhackable; axioms: propext, Quot.sound)
+  ensures: 4
+  theorem: Generated.admit_audio_declick_ramp_bounds_typed (axioms: propext, Quot.sound)
+  theorem: Generated.admit_audio_declick_ramp_bounds_noninterfering (axioms: propext, Classical.choice, Quot.sound)
+  noninterference: claimed for confidentiality and integrity
+
+admit_audio_program_treatment (/Users/jeffpittman/Developer/heart/crates/heart-audio-verified/src/certified.rs:61)
+  theorem: Generated.admit_audio_program_treatment_unhackable (SafeUnhackable; axioms: propext, Classical.choice, Quot.sound)
+  ensures: 6
+  theorem: Generated.admit_audio_program_treatment_typed (axioms: propext, Quot.sound)
+  theorem: Generated.admit_audio_program_treatment_noninterfering (axioms: propext, Classical.choice, Quot.sound)
+  noninterference: claimed for confidentiality and integrity
+
+admit_audio_midi_clock_tempo (/Users/jeffpittman/Developer/heart/crates/heart-audio-verified/src/certified.rs:88)
+  theorem: Generated.admit_audio_midi_clock_tempo_unhackable (SafeUnhackable; axioms: propext, Classical.choice, Quot.sound)
+  ensures: 4
+  theorem: Generated.admit_audio_midi_clock_tempo_typed (axioms: propext, Quot.sound)
+  theorem: Generated.admit_audio_midi_clock_tempo_noninterfering (axioms: propext, Classical.choice, Quot.sound)
+  noninterference: claimed for confidentiality and integrity
+
+admit_audio_ear_safe_mixer_channel (/Users/jeffpittman/Developer/heart/crates/heart-audio-verified/src/certified.rs:110)
+  theorem: Generated.admit_audio_ear_safe_mixer_channel_unhackable (SafeUnhackable; axioms: propext, Classical.choice, Quot.sound)
+  ensures: 5
+  theorem: Generated.admit_audio_ear_safe_mixer_channel_typed (axioms: propext, Quot.sound)
+  theorem: Generated.admit_audio_ear_safe_mixer_channel_noninterfering (axioms: propext, Classical.choice, Quot.sound)
+  noninterference: claimed for confidentiality and integrity
+
+admit_audio_audit_coalesce_budget (/Users/jeffpittman/Developer/heart/crates/heart-audio-verified/src/certified.rs:134)
+  theorem: Generated.admit_audio_audit_coalesce_budget_unhackable (SafeUnhackable; axioms: propext, Quot.sound)
+  ensures: 4
+  theorem: Generated.admit_audio_audit_coalesce_budget_typed (axioms: propext, Quot.sound)
+  theorem: Generated.admit_audio_audit_coalesce_budget_noninterfering (axioms: propext, Classical.choice, Quot.sound)
+  noninterference: claimed for confidentiality and integrity
+
+Trusted computing base:
+- the Lean 4 kernel (leanprover/lean4:v4.35.0)
+- LeanRust kernel modules (Label, Lang, Semantics, Typing, Soundness, Hoare; blake3:a43e174c84a900ff2bd78eb830b695b2ea902c17c77178598b92db2a0042a900)
+- this extractor's model of leanrust-core-3 (target/leanrust/Prove.lean is that model)
+- the requires and ensures clauses, which define what unhackable means for each function
+- trusted inputs, assumed chosen by the program rather than by the attacker
+
+Not covered:
+- code outside leanrust-core-3
+- the Rust compiler, the operating system, and the hardware (hardware/codegen timing outside source-level #[constant_time] trace model)
+- a spec that allows the behavior you meant to forbid

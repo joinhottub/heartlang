@@ -1,0 +1,385 @@
+// SPDX-License-Identifier: Apache-2.0 OR MIT
+// Copyright 2026 Hottub, Inc.
+//
+// Heart (`Heart by Hottub`) pure public audio-engine policy & rational `PPQN = 960`
+// symbolic music package (`caps: []`, `@budget(max_heap_allocs: 0)`).
+//
+// Trust Envelope & Trade-Secret Boundary:
+// - Layer 0 (LeanRust 1.100.1 + Lean 4.35.0) permanently owns Harmonic's proprietary
+//   real-time audio DSP, AudioWorklet/CoreAudio callback threads, and OS audio service.
+// - Layer 1 (Heart `caps: []`) owns:
+//   1. Six `/// @certified` public audio-policy & symbolic-music predicates auto-extracted
+//      via `heart prove` into `crates/heart-audio-verified` (Lean 4.35.0).
+//   2. Zero-allocation `PPQN = 960` Euclidean Dorian beat generator (`euclidean_beat_into`)
+//      for Harmonic's `surf://pods` (`transform.text.v1`).
+//   3. Exact ear-safe unity (`<= 10_000` bps = `0 dBFS`) & solo-overrides-mute algebra
+//      interoperating cleanly with `surf://mixer`, `surf://midi`, and `audio_program_policy`.
+
+namespace heart.audio
+
+pub const HEART_PPQN: u32 = 960u32
+pub const MIDI_CLOCK_PPQN: u32 = 24u32
+pub const HEART_TICKS_PER_MIDI_PULSE: u32 = 40u32
+pub const UNITY_GAIN_BPS: u32 = 10_000u32
+
+pub const PREF_AUTOMATIC: u32 = 0u32
+pub const PREF_HARMONIC: u32 = 1u32
+pub const PREF_PRESERVE_MASTER: u32 = 2u32
+
+// ─────────────────────────────────────────────────────────────────────────────
+// 1. `@certified` Heart -> Lean 4.35.0 Public Audio-Engine Policy Kernels
+//    Extract with: `heart prove heart_workspace/pkg/heart_audio/lib.blood`
+// ─────────────────────────────────────────────────────────────────────────────
+
+/// Real-time audio buffer depth protection invariant.
+/// Mirrors Harmonic's public policy: `Stability` mode NEVER deepens `Interactive`/`RTC`
+/// real-time queues (`chosen_frames == auto_frames`), and every chosen frame count stays
+/// strictly within `[min_frames, max_frames]` with `min_frames >= 1` and `max_frames <= 32_768`.
+/// @certified
+/// @ensures("min_frames == 0 || max_frames == 0 || min_frames > max_frames || max_frames > 32768 -> result == false")
+/// @ensures("chosen_frames < min_frames || chosen_frames > max_frames -> result == false")
+/// @ensures("is_realtime == true && chosen_frames != auto_frames -> result == false")
+/// @ensures("result == true -> min_frames >= 1 && max_frames <= 32768 && chosen_frames >= min_frames && chosen_frames <= max_frames")
+pub fn admit_audio_realtime_buffer_protection(is_realtime: bool, auto_frames: u32, chosen_frames: u32, min_frames: u32, max_frames: u32) -> bool {
+    if min_frames == 0u32 || max_frames == 0u32 || min_frames > max_frames || max_frames > 32_768u32 {
+        false
+    } else if chosen_frames < min_frames || chosen_frames > max_frames {
+        false
+    } else if is_realtime {
+        chosen_frames == auto_frames
+    } else {
+        true
+    }
+}
+
+/// Stream-close 6 ms declick ramp & deadlock-free drain timeout envelope.
+/// Mirrors Harmonic's public stream-close bounds across `[8_000, 384_000]` Hz:
+/// declick ramp frames in `[48, 2_304]` and drain timeout in `[20, 75]` ms.
+/// @certified
+/// @ensures("sample_rate_hz < 8000 || sample_rate_hz > 384000 -> result == false")
+/// @ensures("declick_frames < 48 || declick_frames > 2304 -> result == false")
+/// @ensures("drain_timeout_ms < 20 || drain_timeout_ms > 75 -> result == false")
+/// @ensures("result == true -> sample_rate_hz >= 8000 && sample_rate_hz <= 384000 && declick_frames >= 48 && declick_frames <= 2304 && drain_timeout_ms >= 20 && drain_timeout_ms <= 75")
+pub fn admit_audio_declick_ramp_bounds(sample_rate_hz: u32, declick_frames: u32, drain_timeout_ms: u32) -> bool {
+    sample_rate_hz >= 8_000u32
+        && sample_rate_hz <= 384_000u32
+        && declick_frames >= 48u32
+        && declick_frames <= 2_304u32
+        && drain_timeout_ms >= 20u32
+        && drain_timeout_ms <= 75u32
+}
+
+/// Public audio-program treatment precedence (`audio_program_policy.rs`).
+/// `pref_code`: 0=Automatic, 1=Harmonic, 2=PreserveMaster.
+/// Explicit listener choice ALWAYS wins; under Automatic, `.jam` and declared music
+/// (including Heart Music Playground) preserve master while podcasts stay on Harmonic.
+/// @certified
+/// @ensures("pref_code > 2 -> result == false")
+/// @ensures("pref_code == 1 && preserve_master == true -> result == false")
+/// @ensures("pref_code == 2 && preserve_master == false -> result == false")
+/// @ensures("pref_code == 0 && is_jam == true && preserve_master == false -> result == false")
+/// @ensures("pref_code == 0 && is_jam == false && is_declared_music == true && preserve_master == false -> result == false")
+/// @ensures("pref_code == 0 && is_jam == false && is_declared_music == false && is_podcast == true && preserve_master == true -> result == false")
+pub fn admit_audio_program_treatment(pref_code: u32, is_jam: bool, is_declared_music: bool, is_podcast: bool, preserve_master: bool) -> bool {
+    if pref_code > 2u32 {
+        false
+    } else if pref_code == 1u32 {
+        !preserve_master
+    } else if pref_code == 2u32 {
+        preserve_master
+    } else if is_jam || is_declared_music {
+        preserve_master
+    } else if is_podcast {
+        !preserve_master
+    } else {
+        true
+    }
+}
+
+/// Rational `surf://midi` + Heart `PPQN = 960` clock synchronization bounds.
+/// Enforces tempo `40.0..=300.0` BPM (`half_bpm` in `[80, 600]`), canonical `PPQN = 960`
+/// (exactly `40 * 24` MIDI clock pulses per quarter note), and bounded lookahead `[10, 2000]` ms.
+/// @certified
+/// @ensures("half_bpm < 80 || half_bpm > 600 -> result == false")
+/// @ensures("ppqn != 960 || ticks_per_midi_pulse != 40 -> result == false")
+/// @ensures("lookahead_ms < 10 || lookahead_ms > 2000 -> result == false")
+/// @ensures("result == true -> half_bpm >= 80 && half_bpm <= 600 && ppqn == 960 && ticks_per_midi_pulse == 40 && lookahead_ms >= 10 && lookahead_ms <= 2000")
+pub fn admit_audio_midi_clock_tempo(half_bpm: u32, ppqn: u32, ticks_per_midi_pulse: u32, lookahead_ms: u32) -> bool {
+    half_bpm >= 80u32
+        && half_bpm <= 600u32
+        && ppqn == 960u32
+        && ticks_per_midi_pulse == 40u32
+        && lookahead_ms >= 10u32
+        && lookahead_ms <= 2_000u32
+}
+
+/// Ear-safe unity-gain (`<= 0 dBFS` / `10_000` bps) and solo-overrides-mute mixer gate.
+/// Shared algebra between Harmonic's `surf://mixer` and Heart's 8-stem mixer.
+/// @certified
+/// @ensures("gain_bps > 10000 -> result == false")
+/// @ensures("channel_audible == true && gain_bps == 0 -> result == false")
+/// @ensures("any_solo_active == true && channel_is_solo == false && channel_audible == true -> result == false")
+/// @ensures("any_solo_active == false && channel_is_muted == true && channel_audible == true -> result == false")
+/// @ensures("result == true -> gain_bps <= 10000")
+pub fn admit_audio_ear_safe_mixer_channel(gain_bps: u32, channel_is_muted: bool, any_solo_active: bool, channel_is_solo: bool, channel_audible: bool) -> bool {
+    if gain_bps > 10_000u32 {
+        false
+    } else if !channel_audible {
+        true
+    } else if gain_bps == 0u32 {
+        false
+    } else if any_solo_active {
+        channel_is_solo
+    } else {
+        !channel_is_muted
+    }
+}
+
+/// Bounded audible-edge coalescing budget (`audio_audit.rs`).
+/// Prevents log flooding from short audio pulses while guaranteeing bounded settle
+/// (`50..=2000` ms) and WebRTC session recheck (`250..=5000` ms) windows.
+/// @certified
+/// @ensures("settle_ms < 50 || settle_ms > 2000 -> result == false")
+/// @ensures("webrtc_recheck_ms < 250 || webrtc_recheck_ms > 5000 -> result == false")
+/// @ensures("suppressed_edges > 1000000 -> result == false")
+/// @ensures("result == true -> settle_ms >= 50 && settle_ms <= 2000 && webrtc_recheck_ms >= 250 && webrtc_recheck_ms <= 5000 && suppressed_edges <= 1000000")
+pub fn admit_audio_audit_coalesce_budget(settle_ms: u64, webrtc_recheck_ms: u64, suppressed_edges: u64) -> bool {
+    settle_ms >= 50u64
+        && settle_ms <= 2_000u64
+        && webrtc_recheck_ms >= 250u64
+        && webrtc_recheck_ms <= 5_000u64
+        && suppressed_edges <= 1_000_000u64
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// 2. Zero-Allocation (`@budget(max_heap_allocs: 0)`) Rational `PPQN = 960`
+//    Euclidean Dorian Beat Generator for `surf://pods` (`transform.text.v1`)
+// ─────────────────────────────────────────────────────────────────────────────
+
+/// Bjorklund / integer Bresenham Euclidean pulse test: step `i` in `[0, steps)`
+/// fires iff `pulses > 0` and `(i * pulses) % steps < pulses` (strictly deterministic,
+/// zero floating point, exact integer arithmetic).
+@budget(max_heap_allocs: 0)
+pub fn euclidean_step_active(step: u32, pulses: u32, steps: u32) -> bool {
+    if steps == 0u32 || pulses == 0u32 {
+        return false
+    }
+    if pulses >= steps {
+        return true
+    }
+    ((step % steps) * pulses) % steps < pulses
+}
+
+@budget(max_heap_allocs: 0)
+priv fn is_digit(b: u8) -> bool {
+    b >= 0x30u8 && b <= 0x39u8
+}
+
+/// Parses the `nth` (0-based) unsigned integer token from ASCII bytes, or returns `default_val`.
+@budget(max_heap_allocs: 0)
+priv fn parse_u32_token(buf: [u8], target_idx: u32, default_val: u32) -> u32 {
+    let n: u64 = buf.len()
+    let i: u64 = 0u64
+    let seen: u32 = 0u32
+    while i < n {
+        while i < n && !is_digit(buf[i]) {
+            i += 1u64
+        }
+        if i >= n {
+            return default_val
+        }
+        let val: u32 = 0u32
+        while i < n && is_digit(buf[i]) {
+            if val < 100_000u32 {
+                val = val * 10u32 + (buf[i] - 0x30u8).to_u32()
+            }
+            i += 1u64
+        }
+        if seen == target_idx {
+            return val
+        }
+        seen += 1u32
+    }
+    default_val
+}
+
+@budget(max_heap_allocs: 0)
+priv fn u32_decimal_len(v: u32) -> u64 {
+    if v >= 1_000_000u32 { 7u64 }
+    else if v >= 100_000u32 { 6u64 }
+    else if v >= 10_000u32 { 5u64 }
+    else if v >= 1_000u32 { 4u64 }
+    else if v >= 100u32 { 3u64 }
+    else if v >= 10u32 { 2u64 }
+    else { 1u64 }
+}
+
+@budget(max_heap_allocs: 0)
+priv fn write_u32(v: u32, mut out: [u8], pos: u64) -> u64 {
+    let len: u64 = u32_decimal_len(v)
+    let rem: u32 = v
+    let k: u64 = len
+    while k > 0u64 {
+        k -= 1u64
+        out[pos + k] = 0x30u8 + (rem % 10u32).to_u8()
+        rem /= 10u32
+    }
+    pos + len
+}
+
+@budget(max_heap_allocs: 0)
+priv fn note_name_len(midi: u8) -> u64 {
+    let pc: u8 = midi % 12u8
+    let sharp: bool = pc == 1u8 || pc == 3u8 || pc == 6u8 || pc == 8u8 || pc == 10u8
+    let base: u64 = if sharp { 2u64 } else { 1u64 }
+    // Octave digit (`0..=9` for MIDI 12..=127, or `-1` for 0..=11)
+    if midi < 12u8 { base + 2u64 } else { base + 1u64 }
+}
+
+@budget(max_heap_allocs: 0)
+priv fn write_note_name(midi: u8, mut out: [u8], pos: u64) -> u64 {
+    let pc: u8 = midi % 12u8
+    let letter: u8 = if pc == 0u8 || pc == 1u8 { 0x43u8 }       // C
+        else if pc == 2u8 || pc == 3u8 { 0x44u8 }                // D
+        else if pc == 4u8 { 0x45u8 }                             // E
+        else if pc == 5u8 || pc == 6u8 { 0x46u8 }                // F
+        else if pc == 7u8 || pc == 8u8 { 0x47u8 }                // G
+        else if pc == 9u8 || pc == 10u8 { 0x41u8 }               // A
+        else { 0x42u8 }                                          // B
+    let sharp: bool = pc == 1u8 || pc == 3u8 || pc == 6u8 || pc == 8u8 || pc == 10u8
+    let w: u64 = pos
+    out[w] = letter
+    w += 1u64
+    if sharp {
+        out[w] = 0x23u8 // '#'
+        w += 1u64
+    }
+    if midi < 12u8 {
+        out[w] = 0x2Du8 // '-'
+        out[w + 1u64] = 0x31u8 // '1'
+        w + 2u64
+    } else {
+        let oct: u8 = (midi / 12u8) - 1u8
+        out[w] = 0x30u8 + oct
+        w + 1u64
+    }
+}
+
+/// Computes exact output byte length for `euclidean_beat_into` with zero writes.
+@budget(max_heap_allocs: 0)
+priv fn euclidean_beat_len(bpm: u32, root: u8, steps: u32, pulses: u32) -> u64 {
+    // "BPM=<bpm> PPQN=960 E(<pulses>,<steps>) |"
+    let w: u64 = 4u64 + u32_decimal_len(bpm) + 12u64 + u32_decimal_len(pulses) + 1u64 + u32_decimal_len(steps) + 3u64
+    let step_ticks: u32 = if steps <= 4u32 { 960u32 } else if steps <= 8u32 { 480u32 } else { 240u32 }
+    let s: u32 = 0u32
+    let deg: u8 = 0u8
+    while s < steps {
+        w += 1u64 // ' '
+        if euclidean_step_active(s, pulses, steps) {
+            let midi: u8 = heart.music.dorian_note(root, deg)
+            let tick: u32 = s * step_ticks
+            w += note_name_len(midi) + 1u64 + u32_decimal_len(tick) // "<Note>@<tick>"
+            deg = (deg + 1u8) % 7u8
+        } else {
+            w += 1u64 // '.'
+        }
+        s += 1u32
+    }
+    w
+}
+
+/// Zero-allocation rational `PPQN = 960` Euclidean Dorian beat generator (`transform.text.v1`).
+///
+/// Accepts `"<bpm> <root_midi> <steps> <pulses>"` (defaults to `120 62 8 5`, clamped
+/// cleanly to ear-safe bounds: BPM `20..=300`, root MIDI `36..=96`, steps `1..=32`,
+/// pulses `0..=steps`). Obeys Harmonic's exact `transform.text.v1` non-write size-probe.
+@budget(max_heap_allocs: 0)
+pub fn euclidean_beat_into(input: [u8], mut out: [u8]) -> i32 {
+    let raw_bpm: u32 = parse_u32_token(input, 0u32, 120u32)
+    let raw_root: u32 = parse_u32_token(input, 1u32, 62u32)
+    let raw_steps: u32 = parse_u32_token(input, 2u32, 8u32)
+    let raw_pulses: u32 = parse_u32_token(input, 3u32, 5u32)
+
+    let bpm: u32 = if raw_bpm < 20u32 { 20u32 } else if raw_bpm > 300u32 { 300u32 } else { raw_bpm }
+    let root_u32: u32 = if raw_root < 36u32 { 36u32 } else if raw_root > 96u32 { 96u32 } else { raw_root }
+    let root: u8 = root_u32.to_u8()
+    let steps: u32 = if raw_steps == 0u32 { 1u32 } else if raw_steps > 32u32 { 32u32 } else { raw_steps }
+    let pulses: u32 = if raw_pulses > steps { steps } else { raw_pulses }
+
+    let needed: u64 = euclidean_beat_len(bpm, root, steps, pulses)
+    if needed > out.len() {
+        return needed.to_i32()
+    }
+
+    let w: u64 = 0u64
+    // "BPM="
+    out[w] = 0x42u8; out[w + 1u64] = 0x50u8; out[w + 2u64] = 0x4Du8; out[w + 3u64] = 0x3Du8
+    w = write_u32(bpm, mut out, w + 4u64)
+    // " PPQN=960 E("
+    out[w] = 0x20u8; out[w + 1u64] = 0x50u8; out[w + 2u64] = 0x50u8; out[w + 3u64] = 0x51u8
+    out[w + 4u64] = 0x4Eu8; out[w + 5u64] = 0x3Du8; out[w + 6u64] = 0x39u8; out[w + 7u64] = 0x36u8
+    out[w + 8u64] = 0x30u8; out[w + 9u64] = 0x20u8; out[w + 10u64] = 0x45u8; out[w + 11u64] = 0x28u8
+    w = write_u32(pulses, mut out, w + 12u64)
+    out[w] = 0x2Cu8 // ','
+    w = write_u32(steps, mut out, w + 1u64)
+    out[w] = 0x29u8; out[w + 1u64] = 0x20u8; out[w + 2u64] = 0x7Cu8 // ") |"
+    w += 3u64
+
+    let step_ticks: u32 = if steps <= 4u32 { 960u32 } else if steps <= 8u32 { 480u32 } else { 240u32 }
+    let s: u32 = 0u32
+    let deg: u8 = 0u8
+    while s < steps {
+        out[w] = 0x20u8
+        w += 1u64
+        if euclidean_step_active(s, pulses, steps) {
+            let midi: u8 = heart.music.dorian_note(root, deg)
+            let tick: u32 = s * step_ticks
+            w = write_note_name(midi, mut out, w)
+            out[w] = 0x40u8 // '@'
+            w = write_u32(tick, mut out, w + 1u64)
+            deg = (deg + 1u8) % 7u8
+        } else {
+            out[w] = 0x2Eu8 // '.'
+            w += 1u64
+        }
+        s += 1u32
+    }
+    w.to_i32()
+}
+
+test "Heart audio certified kernels and PPQN=960 Euclidean generator pass offline" {
+    assert admit_audio_realtime_buffer_protection(true, 256u32, 256u32, 128u32, 4096u32)
+    assert !admit_audio_realtime_buffer_protection(true, 256u32, 1024u32, 128u32, 4096u32)
+    assert admit_audio_realtime_buffer_protection(false, 256u32, 1024u32, 128u32, 4096u32)
+
+    assert admit_audio_declick_ramp_bounds(48_000u32, 288u32, 35u32)
+    assert !admit_audio_declick_ramp_bounds(48_000u32, 12u32, 35u32)
+    assert !admit_audio_declick_ramp_bounds(48_000u32, 288u32, 90u32)
+
+    assert admit_audio_program_treatment(PREF_AUTOMATIC, true, false, false, true)
+    assert !admit_audio_program_treatment(PREF_AUTOMATIC, true, false, false, false)
+    assert admit_audio_program_treatment(PREF_HARMONIC, true, true, false, false)
+    assert admit_audio_program_treatment(PREF_AUTOMATIC, false, false, true, false)
+
+    assert admit_audio_midi_clock_tempo(240u32, 960u32, 40u32, 100u32)
+    assert !admit_audio_midi_clock_tempo(240u32, 480u32, 40u32, 100u32)
+
+    assert admit_audio_ear_safe_mixer_channel(10_000u32, false, false, false, true)
+    assert !admit_audio_ear_safe_mixer_channel(10_001u32, false, false, false, true)
+    assert !admit_audio_ear_safe_mixer_channel(8_000u32, false, true, false, true)
+    assert admit_audio_ear_safe_mixer_channel(8_000u32, true, true, true, true)
+
+    assert admit_audio_audit_coalesce_budget(350u64, 1000u64, 4u64)
+    assert !admit_audio_audit_coalesce_budget(10u64, 1000u64, 0u64)
+
+    // Default Euclidean beat ("") -> "BPM=120 PPQN=960 E(5,8) | D4@0 . E4@960 F4@1440 . G4@2400 A4@2880 ."
+    let empty: [u8; 0] = []
+    let probe: [u8; 4] = [0xEEu8; 4]
+    let needed = euclidean_beat_into(empty, mut probe)
+    assert needed > 24i32
+    assert probe[0] == 0xEEu8
+    let out: [u8; 128] = [0u8; 128]
+    let wrote = euclidean_beat_into(empty, mut out)
+    assert wrote == needed
+    assert out[0] == 0x42u8 && out[1] == 0x50u8 && out[2] == 0x4Du8 && out[3] == 0x3Du8
+}

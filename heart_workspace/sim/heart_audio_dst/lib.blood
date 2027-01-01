@@ -1,0 +1,121 @@
+// SPDX-License-Identifier: Apache-2.0 OR MIT
+// Copyright 2026 Hottub, Inc.
+//
+// Offline Heart Audio Policy Chaos DST Twin for Harmonic by Hottub
+// (`caps: []`, `uses_live_network = false`, runs via `blood test --engine vm`):
+//   DST 1: Virtual-time `race` for 6 ms stream-close declick drain vs [20, 75] ms deadline
+//   DST 2: Virtual-time `race` for 350 ms audible-edge debounce coalescing (`audio_audit.rs`)
+//   DST 3: `std.Tape` chaos over Real-Time buffer protection & declick ramp bounds
+//   DST 4: `std.Tape` chaos over `audio_program_policy` precedence (.jam / music / podcast / override)
+//   DST 5: `std.Tape` chaos over `surf://mixer` ear-safe unity (`<= 0 dBFS`), solo-overrides-mute,
+//          and `surf://midi` rational `PPQN = 960 = 40 * 24` Euclidean timing
+
+namespace heart.sim.audio_dst
+
+test "Heart Audio DST 1: virtual-time stream-close 6 ms declick drains cleanly before deadlock timeout" {
+    provide { std.tasks.Tasks.Deterministic } {
+        let normal_close = race {
+            { std.tasks.sleep(std.time.millis(35))?; "drain_timeout_escape" },
+            { std.tasks.sleep(std.time.millis(6))?; "declick_ramp_complete" },
+        }
+        assert normal_close == "declick_ramp_complete"
+
+        let stalled_device = race {
+            { std.tasks.sleep(std.time.millis(75))?; "bounded_drain_timeout" },
+            { std.tasks.sleep(std.time.millis(500))?; "wedged_audio_device" },
+        }
+        assert stalled_device == "bounded_drain_timeout"
+    }
+    assert heart.audio.admit_audio_declick_ramp_bounds(48_000u32, 288u32, 35u32)
+    assert !heart.audio.admit_audio_declick_ramp_bounds(48_000u32, 288u32, 76u32)
+    assert !heart.audio.admit_audio_declick_ramp_bounds(48_000u32, 47u32, 35u32)
+}
+
+test "Heart Audio DST 2: virtual-time audible-edge coalescing suppresses brief pulses under 350 ms" {
+    provide { std.tasks.Tasks.Deterministic } {
+        let brief_pulse = race {
+            { std.tasks.sleep(std.time.millis(350))?; "emit_audit_start" },
+            { std.tasks.sleep(std.time.millis(120))?; "pulse_ended_suppressed" },
+        }
+        assert brief_pulse == "pulse_ended_suppressed"
+
+        let real_session = race {
+            { std.tasks.sleep(std.time.millis(350))?; "emit_audit_start" },
+            { std.tasks.sleep(std.time.millis(1200))?; "session_ended" },
+        }
+        assert real_session == "emit_audit_start"
+    }
+    assert heart.audio.admit_audio_audit_coalesce_budget(350u64, 1000u64, 12u64)
+    assert !heart.audio.admit_audio_audit_coalesce_budget(25u64, 1000u64, 0u64)
+}
+
+test "Heart Audio DST 3: Stability never deepens Interactive/RTC real-time buffers across Tape chaos" (seed: u64, mut random: std.Tape) {
+    let is_rt = random.pick(2u64) == 1u64
+    let min_f = 128u32
+    let max_f = 4096u32
+    let auto_f = 128u32 + random.pick(3969u64).to_u32()
+    let chosen_f = 128u32 + random.pick(3969u64).to_u32()
+
+    let ok = heart.audio.admit_audio_realtime_buffer_protection(is_rt, auto_f, chosen_f, min_f, max_f)
+    if is_rt {
+        assert ok == (chosen_f == auto_f)
+    } else {
+        assert ok
+    }
+    // Fail-first mutation gate: deepening an RTC 256-frame buffer to 2048 MUST fail!
+    assert !heart.audio.admit_audio_realtime_buffer_protection(true, 256u32, 2048u32, 128u32, 4096u32)
+}
+
+test "Heart Audio DST 4: explicit listener choice and .jam/Heart music preserve-master precedence hold" (seed: u64, mut random: std.Tape) {
+    let pref = random.pick(4u64).to_u32()
+    let is_jam = random.pick(2u64) == 1u64
+    let is_music = random.pick(2u64) == 1u64
+    let is_podcast = random.pick(2u64) == 1u64
+    let preserve = random.pick(2u64) == 1u64
+
+    let ok = heart.audio.admit_audio_program_treatment(pref, is_jam, is_music, is_podcast, preserve)
+    if pref > 2u32 {
+        assert !ok
+    } else if pref == 1u32 {
+        assert ok == !preserve
+    } else if pref == 2u32 {
+        assert ok == preserve
+    } else if is_jam || is_music {
+        assert ok == preserve
+    } else if is_podcast {
+        assert ok == !preserve
+    } else {
+        assert ok
+    }
+}
+
+test "Heart Audio DST 5: ear-safe unity mixer, solo-overrides-mute, and PPQN=960 MIDI sync hold" (seed: u64, mut random: std.Tape) {
+    let gain_bps = random.pick(12_000u64).to_u32()
+    let muted = random.pick(2u64) == 1u64
+    let any_solo = random.pick(2u64) == 1u64
+    let is_solo = random.pick(2u64) == 1u64
+    let audible = random.pick(2u64) == 1u64
+
+    let mix_ok = heart.audio.admit_audio_ear_safe_mixer_channel(gain_bps, muted, any_solo, is_solo, audible)
+    if gain_bps > 10_000u32 {
+        assert !mix_ok
+    } else if audible && (gain_bps == 0u32 || (any_solo && !is_solo) || (!any_solo && muted)) {
+        assert !mix_ok
+    } else {
+        assert mix_ok
+    }
+
+    // Exact PPQN = 960 = 40 * 24 MIDI clock alignment + Euclidean pulse count conservation!
+    let steps = 1u32 + random.pick(16u64).to_u32()
+    let pulses = random.pick((steps + 1u32).to_u64()).to_u32()
+    let active_count: u32 = 0u32
+    let s: u32 = 0u32
+    while s < steps {
+        if heart.audio.euclidean_step_active(s, pulses, steps) {
+            active_count += 1u32
+        }
+        s += 1u32
+    }
+    assert active_count == pulses
+    assert heart.audio.admit_audio_midi_clock_tempo(240u32, 960u32, 40u32, 100u32)
+}

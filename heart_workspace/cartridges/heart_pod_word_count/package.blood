@@ -1,0 +1,16 @@
+/// Zero-allocation Heart `wasm32` Harmonic Pod (`measure.text.v1`, `caps: []`).
+///
+/// Implements exact transition-based ASCII word counting with zero host imports,
+/// zero `unsafe`, zero heap allocation, and Lean 4–verified static slab `reserve`
+/// + `hottub.pod.v1` custom section stamped by `heart seal-wasm --profile harmonic-pod`.
+Package {
+    name: "heart_pod_word_count"
+    version: "0.1.0"
+    entry: "heart.cartridge.pod_word_count.root"
+    deps: [
+        Dep { name: "heart_harmonic", caps: [] },
+    ]
+    caps: []
+    test_caps: []
+    ffi: Ffi { symbols: ["evaluate", "heart_pod_word_count_root"] }
+}

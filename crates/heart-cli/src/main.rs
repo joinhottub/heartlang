@@ -16,13 +16,16 @@ use std::collections::BTreeMap;
 use std::env;
 use std::fs;
 use std::path::{Path, PathBuf};
-use std::process::ExitCode;
+use std::process::{Command, ExitCode};
 
 use heart_core::music::{generate_euclidean_heartbeat_score, ScaleKind};
 use heart_core::prove_bridge::extract_certified_to_leanrust;
 use heart_core::sonify::{sonify_build_outcome, BuildOutcome};
 use heart_core::toolchain::{
     audit_and_seal_heart_wasm, audit_heart_source, heart_wasm_build_flags, HeartBuildProfile,
+};
+use heart_core::wasm_slab::{
+    append_pod_manifest_section, seal_heart_wasm_with_slab, HeartPodManifest, HeartWasmSlabOptions,
 };
 use heart_core::{
     HEART_COMMUNITY_URL, HEART_REPO_URL, HEART_SCORE_SCHEMA, HEART_SITE_URL,
@@ -32,8 +35,24 @@ use heart_verified::{
     CERTIFICATE_FINGERPRINT, HEART_MAX_GAIN_BPS, HEART_MAX_MEMORY_PAGES, HEART_MAX_STACK_BYTES,
     HEART_PPQN, LEANRUST_KERNEL_COUNT, LEANRUST_SUBSTANTIVE_THEOREM_COUNT, LEAN_TOOLCHAIN,
 };
-use hottub_blood_core::{BloodNeedsSet, BloodTargetProfile};
+use hottub_blood_core::{audit_blood_wasm, BloodBridgePolicy, BloodNeedsSet, BloodTargetProfile};
 use hottub_web_primitives::JsonValue;
+
+fn resolve_wasm_opt() -> Option<PathBuf> {
+    if let Ok(explicit) = env::var("HEART_WASM_OPT_BIN").or_else(|_| env::var("WASM_OPT_BIN")) {
+        let p = PathBuf::from(explicit);
+        if p.is_file() {
+            return Some(p);
+        }
+    }
+    for candidate in ["/opt/homebrew/bin/wasm-opt", "/usr/local/bin/wasm-opt"] {
+        let p = PathBuf::from(candidate);
+        if p.is_file() {
+            return Some(p);
+        }
+    }
+    Some(PathBuf::from("wasm-opt"))
+}
 
 fn cmd_version() -> ExitCode {
     let mut obj = BTreeMap::new();
@@ -243,21 +262,137 @@ fn cmd_build_wasm(args: &[String]) -> ExitCode {
 
 fn cmd_seal_wasm(args: &[String]) -> ExitCode {
     let Some(in_path) = args.first() else {
-        eprintln!("usage: heart seal-wasm <input.wasm> <output.sealed.wasm> [--max-pages 64]");
+        eprintln!(
+            "usage: heart seal-wasm <input.wasm> <output.sealed.wasm> [--profile robot-skill|fleet-shadow|http-ssr|harmonic-pod] [--max-pages 64] [--io-slab <bytes>] [--io-export <name>] [--trim-alloc] [--opt]"
+        );
         return ExitCode::from(2);
     };
     let Some(out_path) = args.get(1) else {
-        eprintln!("usage: heart seal-wasm <input.wasm> <output.sealed.wasm> [--max-pages 64]");
+        eprintln!(
+            "usage: heart seal-wasm <input.wasm> <output.sealed.wasm> [--profile robot-skill|fleet-shadow|http-ssr|harmonic-pod] [--max-pages 64] [--io-slab <bytes>] [--io-export <name>] [--trim-alloc] [--opt]"
+        );
         return ExitCode::from(2);
     };
     let mut max_pages: u32 = HEART_MAX_MEMORY_PAGES;
+    let mut io_slab_bytes: Option<u32> = None;
+    let mut io_export_name = String::from("robot_skill_io_ptr");
+    let mut io_cap_export_name: Option<String> = None;
+    let mut inject_pod_reserve = false;
+    let mut pod_id: Option<String> = None;
+    let mut pod_version: Option<String> = None;
+    let mut pod_name: Option<String> = None;
+    let mut pod_publisher: Option<String> = None;
+    let mut pod_summary: Option<String> = None;
+    let mut pod_point: Option<String> = None;
+    let mut trim_unused_alloc = false;
+    let mut run_wasm_opt = false;
     let mut i = 2;
     while i < args.len() {
-        if args[i] == "--max-pages" && i + 1 < args.len() {
-            max_pages = args[i + 1].parse().unwrap_or(max_pages);
-            i += 2;
-        } else {
-            i += 1;
+        match args[i].as_str() {
+            "--profile" if i + 1 < args.len() => {
+                match args[i + 1].as_str() {
+                    "robot-skill" => {
+                        max_pages = 32;
+                        io_slab_bytes = Some(128);
+                        io_export_name = String::from("robot_skill_io_ptr");
+                        io_cap_export_name = None;
+                        inject_pod_reserve = false;
+                        trim_unused_alloc = true;
+                        run_wasm_opt = true;
+                    }
+                    "fleet-shadow" => {
+                        max_pages = 32;
+                        io_slab_bytes = None;
+                        io_cap_export_name = None;
+                        inject_pod_reserve = false;
+                        trim_unused_alloc = true;
+                        run_wasm_opt = true;
+                    }
+                    "http-ssr" => {
+                        max_pages = 32;
+                        io_slab_bytes = Some(131_072);
+                        io_export_name = String::from("hottub_http_io_ptr");
+                        io_cap_export_name = Some(String::from("hottub_http_io_cap"));
+                        inject_pod_reserve = false;
+                        trim_unused_alloc = true;
+                        run_wasm_opt = true;
+                    }
+                    "harmonic-pod" => {
+                        max_pages = 16;
+                        io_slab_bytes = Some(65_536);
+                        io_export_name = String::from("reserve");
+                        io_cap_export_name = None;
+                        inject_pod_reserve = true;
+                        trim_unused_alloc = true;
+                        run_wasm_opt = true;
+                    }
+                    other => {
+                        eprintln!(
+                            "heart seal-wasm: unknown --profile `{other}` (use robot-skill|fleet-shadow|http-ssr|harmonic-pod)"
+                        );
+                        return ExitCode::from(2);
+                    }
+                }
+                i += 2;
+            }
+            "--pod-id" if i + 1 < args.len() => {
+                pod_id = Some(args[i + 1].clone());
+                i += 2;
+            }
+            "--pod-version" if i + 1 < args.len() => {
+                pod_version = Some(args[i + 1].clone());
+                i += 2;
+            }
+            "--pod-name" if i + 1 < args.len() => {
+                pod_name = Some(args[i + 1].clone());
+                i += 2;
+            }
+            "--pod-publisher" if i + 1 < args.len() => {
+                pod_publisher = Some(args[i + 1].clone());
+                i += 2;
+            }
+            "--pod-summary" if i + 1 < args.len() => {
+                pod_summary = Some(args[i + 1].clone());
+                i += 2;
+            }
+            "--pod-point" if i + 1 < args.len() => {
+                pod_point = Some(args[i + 1].clone());
+                i += 2;
+            }
+            "--max-pages" if i + 1 < args.len() => {
+                max_pages = args[i + 1].parse().unwrap_or(max_pages);
+                i += 2;
+            }
+            "--io-slab" if i + 1 < args.len() => {
+                match args[i + 1].parse::<u32>() {
+                    Ok(v) => io_slab_bytes = Some(v),
+                    Err(_) => {
+                        eprintln!("heart seal-wasm: invalid --io-slab `{}`", args[i + 1]);
+                        return ExitCode::from(2);
+                    }
+                }
+                i += 2;
+            }
+            "--io-export" if i + 1 < args.len() => {
+                io_export_name = args[i + 1].clone();
+                i += 2;
+            }
+            "--io-cap-export" if i + 1 < args.len() => {
+                io_cap_export_name = Some(args[i + 1].clone());
+                i += 2;
+            }
+            "--trim-alloc" => {
+                trim_unused_alloc = true;
+                i += 1;
+            }
+            "--opt" => {
+                run_wasm_opt = true;
+                i += 1;
+            }
+            other => {
+                eprintln!("heart seal-wasm: unknown flag `{other}`");
+                return ExitCode::from(2);
+            }
         }
     }
     let raw = match fs::read(Path::new(in_path)) {
@@ -267,28 +402,240 @@ fn cmd_seal_wasm(args: &[String]) -> ExitCode {
             return ExitCode::from(1);
         }
     };
-    match audit_and_seal_heart_wasm(&raw, max_pages, None) {
-        Ok((sealed, rep)) => {
-            if let Err(e) = fs::write(Path::new(out_path), &sealed) {
-                eprintln!("heart seal-wasm: write `{out_path}` failed: {e}");
+
+    let (mut working_bytes, mut rep, slab_offset, slab_bytes, trimmed_exports) =
+        if io_slab_bytes.is_some() || trim_unused_alloc {
+            let slab_opts = HeartWasmSlabOptions {
+                max_pages,
+                io_slab_bytes,
+                io_export_name,
+                io_cap_export_name,
+                inject_pod_reserve,
+                trim_unused_alloc,
+            };
+            match seal_heart_wasm_with_slab(&raw, &slab_opts) {
+                Ok(r) => (
+                    r.wasm_bytes,
+                    r.audit,
+                    r.slab_offset,
+                    r.slab_bytes,
+                    r.trimmed_exports,
+                ),
+                Err(diags) => {
+                    for d in diags {
+                        eprintln!("heart seal-wasm refused [{}]: {}", d.code, d.message);
+                    }
+                    return ExitCode::from(1);
+                }
+            }
+        } else {
+            match audit_and_seal_heart_wasm(&raw, max_pages, None) {
+                Ok((sealed, r)) => (sealed, r, None, None, Vec::new()),
+                Err(diags) => {
+                    for d in diags {
+                        eprintln!("heart seal-wasm refused [{}]: {}", d.code, d.message);
+                    }
+                    return ExitCode::from(1);
+                }
+            }
+        };
+
+    if run_wasm_opt {
+        let Some(wasm_opt_bin) = resolve_wasm_opt() else {
+            eprintln!("heart seal-wasm --opt: wasm-opt binary not found");
+            return ExitCode::from(1);
+        };
+        let pre_path = PathBuf::from(format!("{out_path}.preopt.tmp"));
+        let post_path = PathBuf::from(format!("{out_path}.postopt.tmp"));
+        if let Err(e) = fs::write(&pre_path, &working_bytes) {
+            eprintln!("heart seal-wasm --opt: write temp failed: {e}");
+            return ExitCode::from(1);
+        }
+        let status = Command::new(&wasm_opt_bin)
+            .args([
+                "-Oz",
+                "--converge",
+                "--enable-bulk-memory",
+                "--disable-simd",
+                "--strip-debug",
+                "--strip-producers",
+                "-o",
+            ])
+            .arg(&post_path)
+            .arg(&pre_path)
+            .status();
+        let _ = fs::remove_file(&pre_path);
+        match status {
+            Ok(st) if st.success() => {}
+            Ok(st) => {
+                let _ = fs::remove_file(&post_path);
+                eprintln!(
+                    "heart seal-wasm --opt: wasm-opt exited with status {:?}",
+                    st.code()
+                );
                 return ExitCode::from(1);
             }
-            println!(
-                "{{\"ok\":true,\"bytes\":{},\"initialPages\":{},\"maxPages\":{},\"sha256\":\"{}\"}}",
-                rep.byte_len,
-                rep.initial_memory_pages,
-                rep.max_memory_pages.unwrap_or(max_pages),
-                rep.sha256_hex
-            );
-            ExitCode::SUCCESS
-        }
-        Err(diags) => {
-            for d in diags {
-                eprintln!("heart seal-wasm refused [{}]: {}", d.code, d.message);
+            Err(e) => {
+                let _ = fs::remove_file(&post_path);
+                eprintln!("heart seal-wasm --opt: failed to run wasm-opt: {e}");
+                return ExitCode::from(1);
             }
-            ExitCode::from(1)
+        }
+        let mvp_path = PathBuf::from(format!("{out_path}.mvp.tmp"));
+        let mvp_ok = Command::new(&wasm_opt_bin)
+            .args([
+                "-Oz",
+                "--disable-bulk-memory",
+                "--disable-sign-ext",
+                "--disable-simd",
+                "--strip-debug",
+                "--strip-producers",
+                "-o",
+            ])
+            .arg(&mvp_path)
+            .arg(&post_path)
+            .stdout(std::process::Stdio::null())
+            .stderr(std::process::Stdio::null())
+            .status()
+            .is_ok_and(|st| st.success())
+            || Command::new(&wasm_opt_bin)
+                .args([
+                    "-Oz",
+                    "--disable-bulk-memory",
+                    "--enable-sign-ext",
+                    "--disable-simd",
+                    "--strip-debug",
+                    "--strip-producers",
+                    "-o",
+                ])
+                .arg(&mvp_path)
+                .arg(&post_path)
+                .stdout(std::process::Stdio::null())
+                .stderr(std::process::Stdio::null())
+                .status()
+                .is_ok_and(|st| st.success());
+        let opt_bytes = if mvp_ok {
+            let _ = fs::remove_file(&post_path);
+            match fs::read(&mvp_path) {
+                Ok(b) => {
+                    let _ = fs::remove_file(&mvp_path);
+                    b
+                }
+                Err(e) => {
+                    let _ = fs::remove_file(&mvp_path);
+                    eprintln!("heart seal-wasm --opt: read mvp output failed: {e}");
+                    return ExitCode::from(1);
+                }
+            }
+        } else {
+            let _ = fs::remove_file(&mvp_path);
+            match fs::read(&post_path) {
+                Ok(b) => {
+                    let _ = fs::remove_file(&post_path);
+                    b
+                }
+                Err(e) => {
+                    let _ = fs::remove_file(&post_path);
+                    eprintln!("heart seal-wasm --opt: read optimized output failed: {e}");
+                    return ExitCode::from(1);
+                }
+            }
+        };
+        match audit_and_seal_heart_wasm(&opt_bytes, max_pages, None) {
+            Ok((sealed, r)) => {
+                working_bytes = sealed;
+                rep = r;
+            }
+            Err(diags) => {
+                for d in diags {
+                    eprintln!(
+                        "heart seal-wasm --opt refused post-opt [{}]: {}",
+                        d.code, d.message
+                    );
+                }
+                return ExitCode::from(1);
+            }
         }
     }
+
+    if let (Some(id), Some(point)) = (pod_id, pod_point) {
+        let manifest = HeartPodManifest {
+            id,
+            version: pod_version.unwrap_or_else(|| String::from("0.1.0")),
+            name: pod_name.unwrap_or_else(|| String::from("Heart Pod")),
+            publisher: pod_publisher.unwrap_or_else(|| String::from("Hottub Harmonic")),
+            summary: pod_summary
+                .unwrap_or_else(|| String::from("Sandboxed Heart WebAssembly pod.")),
+            point,
+        };
+        match append_pod_manifest_section(&working_bytes, &manifest) {
+            Ok(stamped) => {
+                working_bytes = stamped;
+                let mut policy = BloodBridgePolicy::pure_default();
+                policy.max_memory_pages = max_pages.clamp(1, HEART_MAX_MEMORY_PAGES);
+                match audit_blood_wasm(&working_bytes, None, &policy) {
+                    Ok(r) => {
+                        rep = r;
+                    }
+                    Err(diags) => {
+                        for d in diags {
+                            eprintln!(
+                                "heart seal-wasm pod manifest audit refused [{}]: {}",
+                                d.code, d.message
+                            );
+                        }
+                        return ExitCode::from(1);
+                    }
+                }
+            }
+            Err(diags) => {
+                for d in diags {
+                    eprintln!("heart seal-wasm pod manifest refused [{}]: {}", d.code, d.message);
+                }
+                return ExitCode::from(1);
+            }
+        }
+    }
+
+    if let Err(e) = fs::write(Path::new(out_path), &working_bytes) {
+        eprintln!("heart seal-wasm: write `{out_path}` failed: {e}");
+        return ExitCode::from(1);
+    }
+
+    let mut obj = BTreeMap::new();
+    obj.insert("ok".into(), JsonValue::Bool(true));
+    obj.insert("bytes".into(), JsonValue::Int(rep.byte_len as i64));
+    obj.insert(
+        "initialPages".into(),
+        JsonValue::Int(i64::from(rep.initial_memory_pages)),
+    );
+    obj.insert(
+        "maxPages".into(),
+        JsonValue::Int(i64::from(rep.max_memory_pages.unwrap_or(max_pages))),
+    );
+    obj.insert(
+        "proposals".into(),
+        JsonValue::Array(
+            rep.proposals
+                .into_iter()
+                .map(|s| JsonValue::Str(s.to_string()))
+                .collect(),
+        ),
+    );
+    if let Some(off) = slab_offset {
+        obj.insert("slabOffset".into(), JsonValue::Int(i64::from(off)));
+    }
+    if let Some(sz) = slab_bytes {
+        obj.insert("slabBytes".into(), JsonValue::Int(i64::from(sz)));
+    }
+    obj.insert(
+        "trimmedExports".into(),
+        JsonValue::Array(trimmed_exports.into_iter().map(JsonValue::Str).collect()),
+    );
+    obj.insert("wasmOpt".into(), JsonValue::Bool(run_wasm_opt));
+    obj.insert("sha256".into(), JsonValue::Str(rep.sha256_hex));
+    println!("{}", JsonValue::Object(obj).to_json_string());
+    ExitCode::SUCCESS
 }
 
 const HELP: &str = "\
@@ -312,7 +659,7 @@ Music and proofs
 
 WebAssembly
   heart build-wasm ENTRY -o FILE
-  heart seal-wasm FILE FILE   (--max-pages 64)
+  heart seal-wasm FILE FILE   (--profile harmonic-pod|... --max-pages 64)
 
 This computer
   heart setup           fetch the compiler and make heart known to your shell (--no-path)

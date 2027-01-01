@@ -18,6 +18,7 @@ crate-type = ["rlib"]
 heart-verified = { path = "../heart-verified" }
 hottub-blood-core = { path = "../../../hottub/engines/hottub-blood-core" }
 hottub-seal-core = { path = "../../../hottub/engines/hottub-seal-core", default-features = false, features = ["alloc"] }
+hottub-wasm-vm = { path = "../../../hottub/engines/hottub-wasm-vm" }
 hottub-web-primitives = { path = "../../../hottub/engines/hottub-web-primitives", default-features = false }
 
 [lints]

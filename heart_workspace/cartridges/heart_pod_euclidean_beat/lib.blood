@@ -1,0 +1,39 @@
+// SPDX-License-Identifier: Apache-2.0 OR MIT
+// Copyright 2026 Hottub, Inc.
+//
+// Zero-allocation (`@budget(max_heap_allocs: 0)`) Heart Harmonic Pod attaching
+// to Harmonic's `transform.text.v1` seam (`surf://pods`, `caps: []`, zero imports).
+
+namespace heart.cartridge.pod_euclidean_beat
+
+/// Harmonic `transform.text.v1` seam export: `transform(ptr: i32, len: i32, out: i32, cap: i32) -> i32`.
+@budget(max_heap_allocs: 0)
+@export("transform")
+pub fn transform(input: [u8], mut out: [u8]) -> i32 {
+    heart.audio.euclidean_beat_into(input, mut out)
+}
+
+/// Keep-alive link anchor trimmed automatically by `heart seal-wasm --trim-alloc`.
+@budget(max_heap_allocs: 0)
+@export("heart_pod_euclidean_beat_root")
+pub fn root(flag: u32) -> u32 {
+    if flag == 0x4850_4542u32 {
+        let sample: [u8; 0] = []
+        let out: [u8; 8] = [0u8; 8]
+        let _ = transform(sample, mut out)
+    }
+    0x4850_4542u32
+}
+
+test "Heart transform.text.v1 euclidean-beat pod generates PPQN=960 scores with size-probe safety" {
+    // "96 60 8 5"
+    let spec: [u8; 9] = [0x39u8, 0x36u8, 0x20u8, 0x36u8, 0x30u8, 0x20u8, 0x38u8, 0x20u8, 0x35u8]
+    let short_buf: [u8; 4] = [0x77u8; 4]
+    let needed = transform(spec, mut short_buf)
+    assert needed > 20i32
+    assert short_buf[0] == 0x77u8
+
+    let full_buf: [u8; 128] = [0u8; 128]
+    assert transform(spec, mut full_buf) == needed
+    assert full_buf[4] == 0x39u8 && full_buf[5] == 0x36u8
+}

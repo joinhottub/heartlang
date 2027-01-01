@@ -1,0 +1,16 @@
+/// Zero-allocation Heart `wasm32` Harmonic Pod (`transform.text.v1`, `caps: []`).
+///
+/// Generates deterministic, ear-safe rational `PPQN = 960` Dorian Euclidean rhythm
+/// scores from `"<bpm> <root_midi> <steps> <pulses>"`, with zero host imports,
+/// zero `unsafe`, and Lean 4–gated static slab `reserve` + `hottub.pod.v1` manifest.
+Package {
+    name: "heart_pod_euclidean_beat"
+    version: "0.1.0"
+    entry: "heart.cartridge.pod_euclidean_beat.root"
+    deps: [
+        Dep { name: "heart_audio", caps: [] },
+    ]
+    caps: []
+    test_caps: []
+    ffi: Ffi { symbols: ["transform", "heart_pod_euclidean_beat_root"] }
+}

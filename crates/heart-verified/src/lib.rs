@@ -13,14 +13,16 @@
 //! is mechanically checked directly by **Lean 4.35.0** via `hm-leanrust prove`
 //! with `0 sorry` and standard Lean foundational axioms only.
 
+#[allow(clippy::manual_range_contains)]
 pub mod certified;
 
 pub use certified::{
     admit_heart_bpm, admit_heart_midi_event, admit_heart_pcm_budget, admit_heart_public_scheme,
     admit_heart_stem_mix, admit_heart_tick_advance, admit_heart_time_signature,
-    admit_heart_wasm_profile, heart_active_stem_mask, heart_toggle_stem_solo, HEART_MAX_BPM,
-    HEART_MAX_GAIN_BPS, HEART_MAX_MEMORY_PAGES, HEART_MAX_POLYPHONY, HEART_MAX_STACK_BYTES,
-    HEART_MAX_STEMS, HEART_MIN_BPM, HEART_PPQN,
+    admit_heart_wasm_io_slab, admit_heart_wasm_profile, heart_active_stem_mask,
+    heart_toggle_stem_solo, HEART_MAX_BPM, HEART_MAX_GAIN_BPS, HEART_MAX_IO_SLAB_BYTES,
+    HEART_MAX_MEMORY_PAGES, HEART_MAX_POLYPHONY, HEART_MAX_STACK_BYTES, HEART_MAX_STEMS,
+    HEART_MIN_BPM, HEART_MIN_IO_SLAB_BYTES, HEART_PPQN,
 };
 
 /// Lean 4 toolchain version that certified the committed proof artifacts.
@@ -31,15 +33,15 @@ pub const LEANRUST_FRAGMENT: &str = "leanrust-core-3";
 
 /// BLAKE3 fingerprint of the committed LeanRust certificate (`certificate.json`).
 pub const CERTIFICATE_FINGERPRINT: &str =
-    "blake3:18e2c1cc0124dbaa987df4ecbc874ab132790cea67a7d7d737b0a407631b1e06";
+    "blake3:5dfcebea2e6d0900d45366f05dbf9e2dae8482327e256da09e67347c2e8040ed";
 
 /// Number of LeanRust-certified kernels in [`certified`].
-pub const LEANRUST_KERNEL_COUNT: usize = 10;
+pub const LEANRUST_KERNEL_COUNT: usize = 11;
 
-/// Number of substantive (`SafeUnhackable` + `typed`) theorems in `Prove.lean` (20);
-/// 30 entries total including vacuous trusted-input noninterference checks.
-pub const LEANRUST_SUBSTANTIVE_THEOREM_COUNT: usize = 20;
-pub const LEANRUST_THEOREM_COUNT: usize = 30;
+/// Number of substantive (`SafeUnhackable` + `typed`) theorems in `Prove.lean` (22);
+/// 33 entries total including vacuous trusted-input noninterference checks.
+pub const LEANRUST_SUBSTANTIVE_THEOREM_COUNT: usize = 22;
+pub const LEANRUST_THEOREM_COUNT: usize = 33;
 
 #[cfg(test)]
 mod tests {
@@ -100,5 +102,28 @@ mod tests {
         assert_eq!(heart_toggle_stem_solo(solo, 2), 0);
         assert_eq!(heart_active_stem_mask(0, 0, 0), 0);
         assert_eq!(heart_active_stem_mask(0, 0, 9), 0);
+    }
+
+    #[test]
+    fn wasm_static_io_slab_bounds_fail_closed() {
+        // Valid 128-byte 16-byte-aligned slab at 0x12000 (73,728) inside 2 initial pages (131,072B).
+        assert!(admit_heart_wasm_io_slab(2, 32, 68_368, 73_728, 128));
+        // Refuse < 2 initial pages (would overlap 64 KiB stack).
+        assert!(!admit_heart_wasm_io_slab(1, 32, 65_536, 65_536, 128));
+        // Refuse max_pages > 64 or max_pages < initial_pages.
+        assert!(!admit_heart_wasm_io_slab(2, 65, 68_368, 73_728, 128));
+        assert!(!admit_heart_wasm_io_slab(4, 2, 68_368, 73_728, 128));
+        // Refuse slab below stack or below min_safe_offset.
+        assert!(!admit_heart_wasm_io_slab(2, 32, 68_368, 65_520, 128));
+        assert!(!admit_heart_wasm_io_slab(2, 32, 68_368, 68_000, 128));
+        // Refuse unaligned slab offset.
+        assert!(!admit_heart_wasm_io_slab(2, 32, 68_368, 73_732, 128));
+        // Valid 128 KiB HTTP SSR slab at 0x12000 (73,728) inside 4 initial pages (262,144B).
+        assert!(admit_heart_wasm_io_slab(4, 32, 68_368, 73_728, 131_072));
+        // Refuse slab size out of bounds (96..=131072).
+        assert!(!admit_heart_wasm_io_slab(2, 32, 68_368, 73_728, 64));
+        assert!(!admit_heart_wasm_io_slab(4, 32, 68_368, 73_728, 131_073));
+        // Refuse slab overflowing initial mapped memory (2 * 65536 = 131072).
+        assert!(!admit_heart_wasm_io_slab(2, 32, 68_368, 131_008, 128));
     }
 }

@@ -1,0 +1,21 @@
+[package]
+name = "heart-harmonic-verified"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+homepage.workspace = true
+publish.workspace = true
+description = "LeanRust-certified (#![no_std], #![forbid(unsafe_code)]) Harmonic by Hottub browser, WebUI, Public Internal-URL, and surf://pods kernels auto-extracted by `heart prove` from `heart_workspace/pkg/heart_harmonic/lib.blood` and mechanically proved by Lean 4.35.0."
+
+[lib]
+name = "heart_harmonic_verified"
+path = "src/lib.rs"
+crate-type = ["rlib"]
+
+[dependencies]
+leanrust = { path = "../../../leanrust/crates/leanrust" }
+
+[lints]
+workspace = true

@@ -1,0 +1,42 @@
+// SPDX-License-Identifier: Apache-2.0 OR MIT
+// Copyright 2026 Hottub, Inc.
+//
+// Zero-allocation (`@budget(max_heap_allocs: 0)`) Heart Harmonic Pod attaching
+// to Harmonic's `measure.text.v1` seam (`surf://pods`, `caps: []`, zero imports).
+//
+// Heart lowers `input: [u8]` to `(ptr: i32, len: i32)`, matching
+// `hottub_wasm_core::point::Point::MeasureText` (`evaluate(ptr: i32, len: i32) -> i32`)
+// directly with ZERO guest `unsafe`. `heart seal-wasm --profile harmonic-pod`
+// injects the Lean 4–verified `reserve(len: i32) -> i32` slab bump allocator,
+// trims unreachable `blood_alloc`/`*_root`, optimizes with `wasm-opt -Oz`, and
+// appends the `hottub.pod.v1` manifest custom section.
+
+namespace heart.cartridge.pod_word_count
+
+/// Harmonic `measure.text.v1` seam export: `evaluate(ptr: i32, len: i32) -> i32`.
+@budget(max_heap_allocs: 0)
+@export("evaluate")
+pub fn evaluate(input: [u8]) -> i32 {
+    heart.harmonic.count_ascii_words(input)
+}
+
+/// Keep-alive link anchor trimmed automatically by `heart seal-wasm --trim-alloc`.
+@budget(max_heap_allocs: 0)
+@export("heart_pod_word_count_root")
+pub fn root(flag: u32) -> u32 {
+    if flag == 0x4850_5743u32 {
+        let sample: [u8; 5] = [0x68u8, 0x65u8, 0x61u8, 0x72u8, 0x74u8]
+        let _ = evaluate(sample)
+    }
+    0x4850_5743u32
+}
+
+test "Heart measure.text.v1 word-count pod matches Harmonic expectation" {
+    let empty: [u8; 0] = []
+    assert evaluate(empty) == 0i32
+    let phrase: [u8; 17] = [
+        0x20u8, 0x68u8, 0x65u8, 0x61u8, 0x72u8, 0x74u8, 0x20u8, 0x20u8,
+        0x68u8, 0x61u8, 0x72u8, 0x6Du8, 0x6Fu8, 0x6Eu8, 0x69u8, 0x63u8, 0x0Au8,
+    ]
+    assert evaluate(phrase) == 2i32
+}

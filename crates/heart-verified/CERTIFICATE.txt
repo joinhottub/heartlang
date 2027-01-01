@@ -2,9 +2,9 @@ LeanRust certificate
 fragment: leanrust-core-3
 status: CERTIFIED
 lean: leanprover/lean4:v4.35.0
-fingerprint: blake3:18e2c1cc0124dbaa987df4ecbc874ab132790cea67a7d7d737b0a407631b1e06
+fingerprint: blake3:5dfcebea2e6d0900d45366f05dbf9e2dae8482327e256da09e67347c2e8040ed
 kernel_blake3: a43e174c84a900ff2bd78eb830b695b2ea902c17c77178598b92db2a0042a900
-proof_blake3: 13fd4a534c525315679c3d8a896e7253cb33ef648d48f16b44d3353778e1505f
+proof_blake3: 01cf5e85f75832e56e58190be5807fac9801a086b653c9593534a9daff4007ce
 overflow_freedom: PROVED (SafeUnhackable / cmdSafe for all fixed-width integer ops)
 axioms: AUDITED (standard Lean foundational axioms only; 0 sorry, 0 compiler axioms)
 
@@ -76,6 +76,13 @@ heart_active_stem_mask (crates/heart-verified/src/certified.rs:243)
   ensures: 2
   theorem: Generated.heart_active_stem_mask_typed (axioms: propext, Quot.sound)
   theorem: Generated.heart_active_stem_mask_noninterfering (axioms: propext, Classical.choice, Quot.sound)
+  noninterference: claimed for confidentiality and integrity
+
+admit_heart_wasm_io_slab (crates/heart-verified/src/certified.rs:307)
+  theorem: Generated.admit_heart_wasm_io_slab_unhackable (SafeUnhackable; axioms: propext, Classical.choice, Quot.sound)
+  ensures: 6
+  theorem: Generated.admit_heart_wasm_io_slab_typed (axioms: propext, Quot.sound)
+  theorem: Generated.admit_heart_wasm_io_slab_noninterfering (axioms: propext, Classical.choice, Quot.sound)
   noninterference: claimed for confidentiality and integrity
 
 Trusted computing base:
