@@ -79,9 +79,11 @@ pub fn in_heart(line: &str, stage: &str, root: &str) -> String {
     while let Some(at) = rest.find(".blood") {
         let (before, after) = (&rest[..at], &rest[at + 6..]);
         out.push_str(before);
-        // `~/.blood/` is a folder of Blood's, `.bloodhound` is no ending, and the library's own files keep their names.
+        // `~/.blood/` is a folder of Blood's and `.bloodhound` is no ending. What Heart did not lay out keeps its name: the
+        // library's own files, and those of a fetched package, which lie in the compiler's store.
         let word = before.rsplit(|c: char| c.is_whitespace() || "(\"'`".contains(c)).next().unwrap_or_default();
-        let name = word.chars().next_back().is_some_and(|c| c.is_alphanumeric() || "_-*)}".contains(c)) && !word.starts_with("std/");
+        let theirs = word.starts_with("std/") || word.contains("/v1/pkgs/");
+        let name = word.chars().next_back().is_some_and(|c| c.is_alphanumeric() || "_-*)}".contains(c)) && !theirs;
         let ends = after.chars().next().is_none_or(|c| !c.is_alphanumeric() && c != '_');
         out.push_str(if name && ends { ".heart" } else { ".blood" });
         rest = after;
@@ -557,6 +559,8 @@ mod tests {
         assert_eq!(heart("try `blood test --engine vm`."), "try `heart test --engine vm`.");
         assert_eq!(heart("`blood new app && cd app && blood test`"), "`heart new app && cd app && heart test`");
         assert_eq!(heart("(`package.blood` + `.blood` files)"), "(`package.heart` + `.blood` files)");
+        let fetched = "/u/j s/.cache/blood/v1/pkgs/9772/lib.blood:";
+        assert_eq!(heart(fetched), fetched);
         assert_eq!(heart("  src/a.blood: fn a"), "  src/a.heart: fn a");
         for same in ["std/bytes.blood:", "in ~/.blood/toolchains", "Blood requires Clang 18+", "a .bloodhound", "x.bloody", "blood cells", "bin/blood test", "blood update"] {
             assert_eq!(heart(same), same);
