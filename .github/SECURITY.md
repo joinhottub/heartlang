@@ -1,3 +1,11 @@
+# Security in Heart
+
+Found a hole in Heart's own parts (`heart_workspace/`, `crates/`) or on heart.hottub.tech? Write to
+[heartlang@hottub.email](mailto:heartlang@hottub.email), and please don't open a public issue. Say what you found, where, and
+the smallest example that shows it.
+
+Everything else in this repository is Blood, and a hole there is Blood's to close. This is Blood's own policy:
+
 # Security Policy
 
 > [!WARNING]

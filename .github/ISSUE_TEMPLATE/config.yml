@@ -1,5 +1,8 @@
 blank_issues_enabled: false
 contact_links:
-  - name: Report a security vulnerability
+  - name: Report a security vulnerability in Heart
+    url: https://github.com/joinhottub/heartlang/security/policy
+    about: Where to write about a hole in Heart's own parts. Do not open a public issue.
+  - name: Report a security vulnerability in Blood
     url: https://github.com/anomalyco/blood/security/advisories/new
     about: Report vulnerabilities privately through GitHub Security Advisories. Do not open a public issue.

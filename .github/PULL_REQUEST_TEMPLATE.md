@@ -1,4 +1,4 @@
-<!-- We're not taking outside pull requests; please open an issue instead. -->
+<!-- Thank you for helping. Pull requests are welcome for Heart's own files: heart_workspace/, crates/ and everything named HEART. The rest is Blood's: https://github.com/anomalyco/blood -->
 
 ## What and why
 
@@ -8,7 +8,7 @@ Closes #
 
 ## Verification
 
-<!-- Exact commands you ran and their result, e.g. `blood check apps/bgrep/` and `blood test apps/bgrep/`. -->
+<!-- Exact commands you ran and their result, e.g. `cd heart_workspace && blood test --engine vm`. -->
 
 ```sh
 
