@@ -125,8 +125,11 @@ leanrust prove limits.rs
 | Folder | What it is |
 | --- | --- |
 | [`heart_workspace/pkg/heart_music`](/heart_workspace/pkg/heart_music) | The beat, a scale and the mixer, in Heart |
+| [`heart_workspace/pkg/heart_audio`](/heart_workspace/pkg/heart_audio) | A beat written out as text, and rules for a player and a mixer |
+| [`heart_workspace/pkg/heart_harmonic`](/heart_workspace/pkg/heart_harmonic) | Rules and small text tools for [Harmonic](https://harmonicbrowser.com), Hottub's web browser |
+| [`heart_workspace/cartridges`](/heart_workspace/cartridges) | Six small programs for Harmonic: a beat, a word count, the reading time, links without trackers and more |
 | [`heart_workspace/pkg/heart_hottub`](/heart_workspace/pkg/heart_hottub) | What a Heart program may ask of Hottub's own apps |
-| [`crates/heart-verified`](/crates/heart-verified) | The proved rules, in Rust and Lean |
+| [`crates/heart-verified`](/crates/heart-verified) | The proved rules, in Rust and Lean. Those [for sound](/crates/heart-audio-verified) and [for the browser](/crates/heart-harmonic-verified) lie beside it |
 | [`crates/heart-core`](/crates/heart-core) | Rhythms, scales, chords and written-down beats |
 | [`crates/heart-cli`](/crates/heart-cli) | The `heart` command |
 | [`skills/heart`](/skills/heart) | The guide for coding agents |
