@@ -91,7 +91,9 @@ fn is_for(name: &str, program: &[u8]) -> bool {
 fn main() -> Done<()> {
     let args: Vec<String> = std::env::args().skip(1).collect();
     let (out, programs) = args.split_first().filter(|(_, p)| !p.is_empty()).ok_or("usage: heart-pack OUT Darwin-arm64=PATH …")?;
-    let (out, root) = (Path::new(out), Path::new(env!("CARGO_MANIFEST_DIR")).join("../.."));
+    // The project is where you stand, if it is one: a tool built on another computer would look for it over there.
+    let built = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+    let (out, root) = (Path::new(out), if Path::new("crates/heart-pack/home.md").is_file() { ".".into() } else { built });
     fs::create_dir_all(out)?;
     let mut sums = String::new();
     for pair in programs {
