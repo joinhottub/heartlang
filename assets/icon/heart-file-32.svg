@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" width="32" height="32" role="img" aria-label="A Heart file">
+  <!-- For 32 pixels: straight edges lie between pixels, and the pulse would only be a smear. -->
+  <path fill="#A3A3AA" d="M5 1H19.4L27 8.6V31H5Z"/>
+  <path fill="#FDFDFE" d="M6 2H19L26 9V30H6Z"/>
+  <path fill="#CFCFD4" d="M19 2V9H26Z"/>
+  <path fill="#E2462B" d="M16 14.6C15 12.3 13.3 11 11.4 11C9.3 11 7.6 12.7 7.6 15.2C7.6 19.3 12 22.4 16 26C20 22.4 24.4 19.3 24.4 15.2C24.4 12.7 22.7 11 20.6 11C18.7 11 17 12.3 16 14.6Z"/>
+</svg>

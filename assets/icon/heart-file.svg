@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256" role="img" aria-label="A Heart file">
+  <!-- 48 pixels and up. 32 and 16 have drawings of their own. Plain paths and gradients only: not every desktop draws more. -->
+  <defs>
+    <linearGradient id="page" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#ECECF0"/>
+      <stop offset="100%" stop-color="#FFFFFF"/>
+    </linearGradient>
+    <linearGradient id="fold" x1="0%" y1="100%" x2="62%" y2="38%">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="100%" stop-color="#D9D9DF"/>
+    </linearGradient>
+    <linearGradient id="heart" x1="20%" y1="15%" x2="85%" y2="90%">
+      <stop offset="0%" stop-color="#FF7A59"/>
+      <stop offset="52%" stop-color="#E2462B"/>
+      <stop offset="100%" stop-color="#B82C18"/>
+    </linearGradient>
+  </defs>
+  <path fill="#000000" fill-opacity="0.05" d="M47 12H151Q157 12 161 16L214 69Q219 74 219 80V236Q219 247 208 247H48Q37 247 37 236V22Q37 12 47 12Z"/>
+  <path fill="#000000" fill-opacity="0.08" d="M47 11H151Q157 11 161 15L213 67Q218 72 218 78V234Q218 244 208 244H48Q38 244 38 234V21Q38 11 47 11Z"/>
+  <path fill="#000000" fill-opacity="0.12" d="M47 11H151Q156 11 160 15L213 68Q217 72 217 77V233Q217 242 208 242H48Q39 242 39 233V20Q39 11 47 11Z"/>
+  <path fill="url(#page)" d="M48 12H150Q155 12 159 16L212 69Q216 73 216 78V232Q216 240 208 240H48Q40 240 40 232V20Q40 12 48 12Z"/>
+  <path fill="#000000" fill-opacity="0.05" d="M145 17V75Q145 83 153 83H209Z"/>
+  <path fill="#000000" fill-opacity="0.07" d="M148 14V72Q148 80 156 80H212Z"/>
+  <path fill="#000000" fill-opacity="0.10" d="M151 12V69Q151 77 159 77H215Z"/>
+  <path fill="url(#fold)" d="M152 12.2V68Q152 76 160 76H215.8Q215.2 72.200 212 69L159 16Q155.800 12.800 152 12.2Z"/>
+  <g transform="translate(35.84 62.56) scale(0.72)">
+    <path fill="url(#heart)" d="M128 206 C128 206 46 154 46 98 C46 68 69 48 96 48 C112 48 123 56 128 67 C133 56 144 48 160 48 C187 48 210 68 210 98 C210 154 128 206 128 206 Z"/>
+    <path fill="none" stroke="#FAF7F2" stroke-width="12" stroke-linecap="round" stroke-linejoin="round" d="M62 118 L94 118 L106 94 L120 144 L136 86 L150 126 L162 118 L194 118"/>
+  </g>
+</svg>

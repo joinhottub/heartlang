@@ -9,6 +9,7 @@ members = [
     "crates/heart-core",
     "crates/heart-cli",
     "crates/heart-pack",
+    "crates/heart-icons",
 ]
 
 [workspace.package]

@@ -53,6 +53,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "heart-icons"
+version = "0.1.2"
+dependencies = [
+ "hottub-image-core",
+]
+
+[[package]]
 name = "heart-pack"
 version = "0.1.2"
 dependencies = [
@@ -108,8 +115,19 @@ name = "hottub-code-run-core"
 version = "0.1.0"
 
 [[package]]
+name = "hottub-compress-core"
+version = "0.1.0"
+
+[[package]]
 name = "hottub-delight-core"
 version = "0.1.0"
+
+[[package]]
+name = "hottub-image-core"
+version = "0.1.0"
+dependencies = [
+ "hottub-compress-core",
+]
 
 [[package]]
 name = "hottub-operator-core"

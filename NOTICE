@@ -19,6 +19,14 @@ Heart standard packages under crates/ and heart_workspace/) are dual-licensed
 under MIT OR Apache-2.0 so anyone may use, fork, and contribute freely.
 Their texts are HEART_LICENSE_MIT.txt and HEART_LICENSE_APACHE.txt.
 
+Heart's logo and icons (assets/brand/, assets/icon/ and
+editors/textmate/icons/heart.svg, but not the photograph named below) are
+Copyright (c) 2026 Hottub, Inc. and come under the same two licenses, so that
+whoever packs Heart or writes about it may pass them on. Those licenses give
+no right to use the name Heart or its logo as a mark of your own. Use them to
+speak about Heart and to show what a .heart file is, not as the sign of
+something else, and not as if Hottub had made or approved it.
+
 The ready-made heart command in this project's releases also contains Hottub
 libraries whose source is not public yet. The command is free to use and to
 pass on unchanged. It fetches the Blood compiler from Blood's own release; that
