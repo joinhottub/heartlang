@@ -19,8 +19,9 @@ curl -fsSL https://github.com/joinhottub/heartlang/releases/latest/download/hear
 ```
 
 - With Homebrew: `brew install joinhottub/tap/heart`. Then there is nothing to set up, and Homebrew updates it.
+  `heart setup` only gives `.heart` files their icon there.
 - Everything goes into `~/.heart`. One line goes into the file your shell reads at its start; `heart setup --no-path` leaves
-  that out. In the shell you are in now, call `~/.heart/bin/heart`.
+  that out. In the shell you are in now, call `~/.heart/bin/heart`. On a desktop, `.heart` files get their icon.
 - Setup fetches Blood's compiler (about 135 MB; 400 MB free) from Blood's release on GitHub and checks its SHA-256. It needs
   `github.com` and `release-assets.githubusercontent.com`. Offline: `heart setup --compiler FILE` with the same archive.
 - `heart doctor --json` says what is there: `canTest`, `canRun`, `canBuildWasm`, and what is missing.

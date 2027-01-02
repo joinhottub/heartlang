@@ -34,7 +34,7 @@ pub use wasm_slab::{
     HeartWasmSlabReceipt,
 };
 
-pub const HEART_VERSION: &str = "0.1.2";
+pub const HEART_VERSION: &str = "0.1.3";
 pub const HEART_REPO_URL: &str = "https://github.com/joinhottub/heartlang";
 pub const HEART_SITE_URL: &str = "https://heart.hottub.tech";
 pub const HEART_COMMUNITY_URL: &str = "https://hottub.dev/communities/heart";
