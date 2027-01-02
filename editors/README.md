@@ -2,6 +2,9 @@
 
 Syntax grammars and editor extensions for Blood.
 
+Files that end in `.heart` are read the same way: Heart is Blood with a library and a command of its own. In VS Code they also
+have their own name and icon.
+
 | Editor | What you get | How to set it up |
 | --- | --- | --- |
 | VS Code, Cursor, Windsurf, VSCodium | Highlighting, auto-closing brackets and quotes, toggling `//` comments, brace indentation; in VS Code also breakpoints | [Package the extension and install it](textmate/README.md#install). For VS Code, there's also a [debugger setup](textmate/README.md#debug-a-program) |

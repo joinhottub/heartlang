@@ -33,6 +33,16 @@
         "aliases": ["Blood"],
         "extensions": [".blood"],
         "configuration": "./language-configuration.json"
+      },
+      {
+        "id": "heart",
+        "aliases": ["Heart"],
+        "extensions": [".heart"],
+        "configuration": "./language-configuration.json",
+        "icon": {
+          "light": "./icons/heart.svg",
+          "dark": "./icons/heart.svg"
+        }
       }
     ],
     "grammars": [
@@ -40,11 +50,19 @@
         "language": "blood",
         "scopeName": "source.blood",
         "path": "./blood.tmLanguage.json"
+      },
+      {
+        "language": "heart",
+        "scopeName": "source.blood",
+        "path": "./blood.tmLanguage.json"
       }
     ],
     "breakpoints": [
       {
         "language": "blood"
+      },
+      {
+        "language": "heart"
       }
     ]
   }

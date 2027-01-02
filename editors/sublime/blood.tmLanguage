@@ -9,6 +9,7 @@
 	<key>fileTypes</key>
 	<array>
 		<string>blood</string>
+		<string>heart</string>
 	</array>
 	<key>patterns</key>
 	<array>

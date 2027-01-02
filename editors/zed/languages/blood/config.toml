@@ -1,6 +1,6 @@
 name = "Blood"
 grammar = "blood"
-path_suffixes = ["blood"]
+path_suffixes = ["blood", "heart"]
 line_comments = ["// ", "/// "]
 tab_size = 4
 

@@ -20,3 +20,6 @@
 editors/tree-sitter/src/parser.c linguist-generated
 editors/tree-sitter/src/*.json linguist-generated
 editors/tree-sitter/src/tree_sitter/* linguist-generated
+# GitHub doesn't know Heart yet. Rust's colours fit it, but it isn't counted as Rust.
+*.heart linguist-language=Rust -linguist-detectable
+*.icns binary
