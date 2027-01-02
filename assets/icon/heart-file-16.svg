@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" width="16" height="16" role="img" aria-label="A Heart file">
+  <!-- For 16 pixels, set pixel by pixel. -->
+  <path fill="#A3A3AA" d="M2 0H10.6L14 3.4V16H2Z"/>
+  <path fill="#FDFDFE" d="M3 1H10L13 4V15H3Z"/>
+  <path fill="#CFCFD4" d="M10 1V4H13Z"/>
+  <path fill="#E2462B" d="M5 6H7V7H9V6H11V7H12V10H11V11H10V12H9V13H7V12H6V11H5V10H4V7H5Z"/>
+</svg>

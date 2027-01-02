@@ -4,7 +4,8 @@
 //! `heart setup`, `heart doctor` and `heart remove`.
 //!
 //! Setup asks nothing, needs no administrator, and can be run again at any time. It writes into Heart's own folder, and one
-//! line into the file your shell reads at its start, unless `--no-path` is given. `heart remove` takes back both.
+//! line into the file your shell reads at its start, unless `--no-path` is given. And it tells the computer what `.heart` files
+//! are ([`files`]). `heart remove` takes all of it back.
 
 use std::env;
 use std::fs;
@@ -16,7 +17,7 @@ use hottub_seal_core::Sha256;
 use hottub_web_primitives::JsonValue;
 
 use crate::home::{self, Archive, BLOOD, Clang};
-use crate::{project, start};
+use crate::{files, project, start};
 
 /// The end of the line that Heart writes for a shell. Heart takes back only lines that end like this.
 const MARK: &str = "# heart";
@@ -157,6 +158,15 @@ fn line(what: &str, says: &str) {
     println!("  {what:<12}{says}");
 }
 
+/// What the computer knows about `.heart` files, in words.
+fn files_say(known: bool) -> &'static str {
+    match (files::shown(), known) {
+        (false, _) => "no desktop here that would show an icon for .heart files",
+        (true, true) => ".heart files have their icon, and open as text",
+        (true, false) => ".heart files don't have their icon yet. heart setup gives it to them",
+    }
+}
+
 /// Writes the first program into a folder that is thrown away, and runs its tests.
 fn try_it(heart: &Path) -> Result<(), String> {
     let folder = env::temp_dir().join(format!("heart-trial-{}", std::process::id()));
@@ -271,6 +281,11 @@ fn set_up(path: bool, from: Option<&Path>) -> Result<(), String> {
         line("PATH", &format!("left alone. Add {} to it yourself", short(&bin)));
         call = short(&heart);
     }
+    // An icon is no reason to stop.
+    match if files::shown() { files::make_known(&home) } else { Ok(()) } {
+        Ok(()) => line("files", files_say(true)),
+        Err(why) => line("files", &format!(".heart files get no icon: {why}")),
+    }
 
     println!("\nNext:\n  {call} new hello\n  cd hello\n  {call} test\n  {call} run");
     if in_a_new_terminal {
@@ -286,6 +301,7 @@ pub fn doctor(args: &[String]) -> ExitCode {
     let ((c, clang), (w, linker)) = (clang_says(), linker_says());
     let at = |p: Option<PathBuf>| p.map_or(JsonValue::Null, |p| JsonValue::Str(p.display().to_string()));
     let known = home::on_path("heart");
+    let icon = files::shown() && home::home().is_some_and(|h| files::known(&h));
     if args.iter().any(|a| a == "--json") {
         let found = [
             ("ok", JsonValue::Bool(version.is_some())),
@@ -301,6 +317,7 @@ pub fn doctor(args: &[String]) -> ExitCode {
             ("canBuildWasm", JsonValue::Bool(version.is_some() && c && w)),
             ("clang", JsonValue::Str(clang)),
             ("wasmLinker", JsonValue::Str(linker)),
+            ("fileIcon", JsonValue::Bool(icon)),
         ];
         println!("{}", JsonValue::Object(found.map(|(k, v)| (k.to_string(), v)).into_iter().collect()).to_json_string());
     } else {
@@ -314,6 +331,7 @@ pub fn doctor(args: &[String]) -> ExitCode {
         line("C compiler", &clang);
         line("wasm-ld", &linker);
         line("PATH", &known.map_or_else(|| "doesn't know heart in this shell".into(), |p| format!("knows heart: {}", short(&p))));
+        line("files", files_say(icon));
     }
     if version.is_some() { ExitCode::SUCCESS } else { ExitCode::from(1) }
 }
@@ -367,9 +385,10 @@ pub fn remove(args: &[String]) -> ExitCode {
     // Only a folder that Heart made: it has Heart's command in it.
     let ours = home.join("bin/heart").is_file();
     let cache = home::cache().filter(|c| c.is_dir());
+    let icon = files::begun(&home);
     if let Some(keeper) = home::keeper() {
         println!("{keeper} looks after this Heart. To take it away: {keeper} uninstall heart");
-        if !ours {
+        if !ours && !icon {
             return ExitCode::SUCCESS;
         }
     }
@@ -377,6 +396,9 @@ pub fn remove(args: &[String]) -> ExitCode {
         println!("This would remove:");
         for folder in ours.then_some(&home).into_iter().chain(&cache) {
             println!("  {}", short(folder));
+        }
+        if icon {
+            println!("  the icon of .heart files");
         }
         let marked = |f: &&PathBuf| fs::read_to_string(f).is_ok_and(|t| t.lines().any(|l| l.trim_end().ends_with(MARK)));
         let mut told = Vec::new();
@@ -392,6 +414,11 @@ pub fn remove(args: &[String]) -> ExitCode {
             Ok(false) => {}
             Err(why) => eprintln!("heart remove: {why}"),
         }
+    }
+    match files::forget(&home) {
+        Ok(true) => println!("  .heart files are like any others again"),
+        Ok(false) => {}
+        Err(why) => eprintln!("heart remove: {why}"),
     }
     if ours {
         if let Err(e) = fs::remove_dir_all(&home) {

@@ -9,10 +9,11 @@ members = [
     "crates/heart-core",
     "crates/heart-cli",
     "crates/heart-pack",
+    "crates/heart-icons",
 ]
 
 [workspace.package]
-version = "0.1.2"
+version = "0.1.3"
 edition = "2024"
 rust-version = "1.100.1"
 license = "MIT OR Apache-2.0"

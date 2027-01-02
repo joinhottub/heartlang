@@ -8,6 +8,7 @@ Contributions of all sizes — bug reports, music/DSP examples, `caps: []` packa
 
 - **Upstream Blood files (`compiler/`, `std/`, `pkg/`):** Licensed under the **MIT License** (see [`LICENSE`](LICENSE)).
 - **Heart overlay files (`crates/`, `heart_workspace/`, `HEART*.md`):** Dual-licensed under **`MIT OR Apache-2.0`** (at your option).
+- **Heart's logo and icons (`assets/brand/`, `assets/icon/`):** The same two licenses. They don't make the name and the logo anybody else's mark; [`NOTICE`](NOTICE) says what that means. The photograph of Pluto is NASA's.
 - Unless you explicitly state otherwise, any contribution intentionally submitted for inclusion in `joinhottub/heartlang` is licensed under **`MIT OR Apache-2.0`** without any additional terms or conditions (matching the Rust and Apache-2.0/MIT ecosystem norm — no heavy CLA required).
 
 ## Surgical Fork Hygiene (Keep Upstream Sync Clean)
@@ -39,6 +40,9 @@ cargo test --workspace
 cargo run -p heart-cli -- version
 cargo run -p heart-cli -- beat --bpm 96 --scale dorian --pulses 5 --steps 8
 cargo run -p heart-cli -- prove heart_workspace/pkg/heart_music/lib.blood
+
+# 4. After changing a drawing in assets/: make the icon files again (`check` only looks)
+cargo run -p heart-icons
 ```
 
 ## Where to Talk

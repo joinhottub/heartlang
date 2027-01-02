@@ -3,6 +3,7 @@
 A language for music and small WebAssembly programs, by Hottub, built on Blood.
 
 - `bin/heart` is the command. `heart setup` fetched the compiler into `compiler/` and made `heart` known to your shell.
+- `Heart.app`, on a Mac, only says what `.heart` files are and how they look. There is nothing in it to open.
 - Begin: `heart new hello`. Help: `heart help`. For a coding agent: `heart skill`.
 - Newer version: `heart update`. To take it all away: `heart remove --yes`.
 

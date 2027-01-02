@@ -43,13 +43,16 @@ curl -fsSL https://github.com/joinhottub/heartlang/releases/latest/download/hear
 ```
 
 It asks nothing and needs no administrator. Heart goes into `~/.heart`, fetches the Blood compiler it was tried with (about 135
-MB, from Blood's own release), checks its fingerprint, and adds one line to the file your shell reads at its start.
+MB, from Blood's own release), checks its fingerprint, adds one line to the file your shell reads at its start, and gives
+`.heart` files their icon.
 
 Or with [Homebrew](https://brew.sh), which brings the compiler along and keeps both up to date:
 
 ```sh
 brew install joinhottub/tap/heart
 ```
+
+`heart setup` then gives `.heart` files their icon.
 
 Then open a new terminal (in the one you have, after the first way, write `~/.heart/bin/heart` for `heart`):
 

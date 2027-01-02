@@ -12,13 +12,19 @@
 
 ## 1. Visual Asset Files (`assets/brand/`)
 
+There is one heart, and `heart-mark.svg` is its drawing. Change it there; `cargo run -p heart-icons` then makes the files that
+say so below, and the icons of `.heart` files in [`assets/icon/`](../icon/). [`NOTICE`](../../NOTICE) says who may use them.
+
 | Asset | File | Dimensions / Aspect | Where to Upload |
 | --- | --- | --- | --- |
-| **Profile Avatar** | `assets/brand/heart-avatar.png` | `1024×1024` PNG (`1:1`, circular-crop safe) | X `@buildinheart` profile photo, GitHub `joinhottub/heartlang` org/repo avatar |
+| **Profile Avatar** | `assets/brand/heart-avatar.png` (made by `heart-icons`) | `1024×1024` PNG (`1:1`, circular-crop safe) | X `@buildinheart` profile photo, GitHub `joinhottub/heartlang` org/repo avatar |
 | **X Header Banner** | `assets/brand/heart-x-header.png` | `1500×500` PNG (`3:1`, bottom-left avatar-safe) | X `@buildinheart` header photo |
 | **GitHub / OpenGraph Card** | `assets/brand/heart-og-card.png` | `1280×640` PNG (`2:1`) | GitHub `joinhottub/heartlang` → Settings → Social preview & `heart.hottub.tech` `og:image` |
 | **Vector Brand Mark** | `assets/brand/heart-mark.svg` | Scalable `256×256` SVG | READMEs, docs, `heart.hottub.tech` masthead |
-| **Vector Favicon** | `assets/brand/heart-favicon.svg` | Scalable `64×64` SVG | `heart.hottub.tech/favicon.svg` |
+| **Vector Favicon** | `assets/brand/heart-favicon.svg` | Scalable SVG, drawn a little bolder for small sizes, in the site's red | `heart.hottub.tech/favicon.svg` |
+| **Favicon for everything else** | `assets/brand/favicon.ico` (made by `heart-icons`) | `16` `22` `32` `44` `48` `64` px | `heart.hottub.tech/favicon.ico` |
+| **Home Screen Icon** | `assets/brand/apple-touch-icon.png` (made by `heart-icons`) | `180×180` PNG, square: the phone rounds it | `heart.hottub.tech/apple-touch-icon.png` |
+| **Pluto** | `assets/brand/heart-pluto.webp` | `2560×1200` WebP | The top of the GitHub page, with NASA's credit under it. Too fine for an icon: below 64 px its heart can't be seen |
 
 ### Brand Palette Tokens (Aligned with Hottub Kiln Night & Foundry Paper)
 
@@ -26,6 +32,7 @@
 | --- | --- | --- |
 | **Kiln Obsidian** | `#101114` | Primary studio background |
 | **Heart Vermilion** | `#E2462B` | Primary emblem & accent |
+| **Site Red** | `#E0142F` | The same heart in one flat colour, on `heart.hottub.tech` and in its tab |
 | **Warm Pulse Coral** | `#FF7A59` | Highlight gradient & harmonic peak |
 | **Foundry Cream** | `#FAF7F2` | High-contrast typography & waveform stroke |
 | **Proof Emerald** | `#38C990` | Lean 4 verification badges |

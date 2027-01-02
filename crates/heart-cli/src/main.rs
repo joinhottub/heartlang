@@ -23,6 +23,7 @@ macro_rules! print {
     }};
 }
 
+mod files;
 mod home;
 mod project;
 mod setup;
@@ -683,7 +684,7 @@ WebAssembly
   heart seal-wasm FILE FILE   (--max-pages 64; --profile harmonic-pod for a small program in Harmonic)
 
 This computer
-  heart setup           fetch the compiler and make heart known to your shell (--no-path)
+  heart setup           fetch the compiler, make heart known to your shell (--no-path), give .heart files their icon
   heart doctor          what is here and what is missing (--json)
   heart update          fetch the newest Heart
   heart remove          take Heart off this computer (--yes)

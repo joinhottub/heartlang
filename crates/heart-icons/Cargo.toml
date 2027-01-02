@@ -1,0 +1,17 @@
+[package]
+name = "heart-icons"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+homepage.workspace = true
+repository.workspace = true
+publish = false
+description = "Turns Heart's drawings in assets/ into the icon files that computers and browsers ask for. Run by hand when a drawing changes."
+
+[dependencies]
+hottub-image-core = { path = "../../../hottub/engines/hottub-image-core" }
+
+[lints]
+workspace = true
